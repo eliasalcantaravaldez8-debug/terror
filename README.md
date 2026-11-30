@@ -60,6 +60,12 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - **História inicial**: fale com Ryan Cole → vá até a delegacia → fale com o delegado. As falas ficam em `src/characters.js` e são fáceis de editar.
 - **Minimapa** que gira com a câmera e mostra o objetivo (amarelo) e o seu carro (azul).
 
+## Atualização: Supercarro Áureo GT (modelo 3D)
+
+- Carro novo feito a partir de um modelo 3D realista ("Mid-Engine Supercar", de vinish.dev, CC BY 4.0): carroceria, interior, rodas e volante do modelo, com a física, o motorista, a luz de freio e a oficina do jogo.
+- Onde achar: estacionado na rua em frente à casa do Ethan (à esquerda dos outros carros de vitrine) ou pelo código TODOSCARROS no celular.
+- O arquivo vem compactado em `dist/models/supercarro.js` e carrega nos primeiros segundos; até lá o carro aparece numa versão simples.
+
 ## Atualização: personagens, texturas, roupas e chuva
 
 - **Personagens**: cotovelos, joelhos, ombros e quadril dobram de forma contínua (sem "encaixe de boneco"); mãos com dedos; sapatos com bico, salto e sola; jaqueta com zíper, lapelas e bolsos; trama de tecido nas roupas.
@@ -409,4 +415,5 @@ npm run dev       # recompila automaticamente ao salvar
 
 - Código do jogo: do autor do projeto.
 - [Three.js](https://threejs.org) (motor 3D): licença MIT, embutido em `dist/game.js`.
-- Modelos, texturas e sons: **gerados por código** dentro do projeto. Não há assets de terceiros, então não existe restrição de licença.
+- Modelos, texturas e sons: **gerados por código** dentro do projeto, com uma exceção:
+- **Supercarro Áureo GT**: modelo 3D "Mid-Engine Supercar" por vinish.dev (https://vinish.dev/free-3d-models/), licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — modificado: malha simplificada e comprimida para o jogo; usado como o "Supercarro Áureo GT". Arquivo em `assets/supercarro.glb`. Quem redistribuir o jogo precisa manter este crédito.

@@ -1,0 +1,7 @@
+Entre Sombras — créditos
+
+Modelo 3D do Supercarro Áureo GT:
+"Mid-Engine Supercar" por vinish.dev (https://vinish.dev/free-3d-models/), licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — modificado: malha simplificada e comprimida para o jogo; usado como o "Supercarro Áureo GT".
+
+Todo o resto (cidades, personagens, veículos, texturas e sons) é gerado pelo código do jogo.
+Motor 3D: Three.js (licença MIT).

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { colorize } from './geo.js';
 import { envRT, mats, signMat } from './materials.js';
+import { glbTemplate, requestGlb, attachGlb } from './glbcars.js';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -19,6 +20,7 @@ export const CAR_TYPES = {
   coupe: { L: 4.45, W: 1.9, wheelBase: 2.65, wr: 0.35, belt: 0.84, roof: 1.27, ws: [0.95, 0.05], rw: [-0.85, -1.85], maxSpeed: 68, accel: 11.5, brake: 16, grip: 10.8, drift: 1.2, steer: 0.6, tank: 60, twoDoor: true, sound: 'v8', name: 'Coupé GT Sombra' },
   classico: { L: 5.05, W: 1.95, wheelBase: 3.0, wr: 0.36, belt: 0.92, roof: 1.4, ws: [1.05, 0.3], rw: [-1.15, -1.75], maxSpeed: 42, accel: 6, brake: 9, grip: 7.2, drift: 1.3, steer: 0.55, tank: 70, chrome: true, fins: true, whitewall: true, sound: 'v8', name: 'Clássico 1965' },
   besouro: { L: 4.08, W: 1.58, wheelBase: 2.4, wr: 0.33, belt: 0.86, roof: 1.5, ws: [0.78, 0.15], rw: [-0.95, -1.15], maxSpeed: 34, accel: 4.4, brake: 9.5, grip: 8.2, drift: 1.2, steer: 0.64, tank: 40, shape: 'besouro', chrome: true, rearEngine: true, sound: 'boxer', name: 'Besouro 1300 (clássico)' },
+  supercarro: { L: 4.46, W: 2.0, wheelBase: 2.64, wr: 0.33, belt: 0.8, roof: 1.16, ws: [0.72, -0.12], rw: [-0.95, -1.95], maxSpeed: 90, accel: 15, brake: 19, grip: 12.3, drift: 1.1, steer: 0.58, tank: 85, shape: 'wedge', twoDoor: true, sound: 'v12', glb: 'supercarro', paint: 0xd89a10, name: 'Supercarro Áureo GT (modelo de vinish.dev)' },
   furia: { L: 4.65, W: 2.02, wheelBase: 2.72, wr: 0.33, belt: 0.81, roof: 1.12, ws: [0.75, -0.15], rw: [-0.95, -2.0], maxSpeed: 94, accel: 16, brake: 19, grip: 12.5, drift: 1.1, steer: 0.58, tank: 90, shape: 'wedge', spoiler: true, twoDoor: true, sound: 'v12', name: 'Fúria V12 (superesportivo)' },
   moto_esportiva: { L: 2.05, W: 0.75, wheelBase: 1.42, wr: 0.31, belt: 0.9, roof: 1.2, ws: [0.6, 0.3], rw: [-0.5, -0.8], maxSpeed: 75, accel: 15, brake: 15, grip: 10, drift: 1, steer: 0.5, tank: 18, moto: true, style: 'esportiva', sound: 'moto', name: 'Moto Esportiva Raio 1000' },
   moto_custom: { L: 2.35, W: 0.85, wheelBase: 1.65, wr: 0.33, belt: 0.8, roof: 1.2, ws: [0.6, 0.3], rw: [-0.5, -0.8], maxSpeed: 52, accel: 9, brake: 11, grip: 9, drift: 1, steer: 0.45, tank: 20, moto: true, style: 'custom', sound: 'v8', name: 'Moto Custom Estrada' },
@@ -31,7 +33,7 @@ export const CAR_TYPES = {
 };
 export const CAR_COLORS = [0x8e1b1b, 0x1d3f72, 0xd9d9d9, 0x1a1a1a, 0x3f4a52, 0x6b6f73, 0x2e5a3a, 0x9c7a2c, 0xf2f2f2, 0x5a1f3d, 0x274b5e, 0xb25a1f, 0xd8c040, 0x3a7ab8, 0x6a8a3a];
 export const MOTO_TYPES = ['moto_esportiva', 'moto_custom', 'moto_urbana', 'scooter'];
-export const CAR_LIST = ['popular', 'hatch', 'sedan', 'suv', 'pickup', 'luxo', 'coupe', 'classico', 'besouro', 'furia', 'taxi', 'police', 'ambulancia', 'bombeiros'];
+export const CAR_LIST = ['popular', 'hatch', 'sedan', 'suv', 'pickup', 'luxo', 'coupe', 'classico', 'besouro', 'furia', 'supercarro', 'taxi', 'police', 'ambulancia', 'bombeiros'];
 export const CIVIL_TYPES = ['sedan', 'hatch', 'popular', 'suv', 'pickup', 'luxo', 'coupe', 'classico', 'besouro', 'sedan', 'hatch', 'popular', 'taxi'];
 
 // Rodas disponíveis na oficina
@@ -713,6 +715,7 @@ export class Vehicle {
     this.world = world;
     if (T.police) color = 0xf4f4f4;
     if (T.taxi) color = 0xe8c21a;
+    if (T.paint && !mods) color = T.paint; // modelo 3D: cor original (a oficina pode repintar)
     this.color = color;
     this.mods = { ...defaultMods(type, color), ...(mods || {}) };
     this.group = new THREE.Group();
@@ -770,6 +773,8 @@ export class Vehicle {
     let C = GEO_CACHE.get(key);
     if (!C) { C = buildGeo(T, m, color); GEO_CACHE.set(key, C); }
     this.geo = C;
+    if (T.glb) { const tpl = glbTemplate(T.glb); if (tpl) { this.buildGlb(tpl, C, color); return; } requestGlb(T.glb, this); } // modelo 3D externo (enquanto carrega: versão simples)
+    this.glbBuilt = false;
     const bodyMesh = this._add(this.body, new THREE.Mesh(C.body, bodyMat));
     bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
     let gm = glassMat;
@@ -828,6 +833,30 @@ export class Vehicle {
     // matrizes só são recalculadas quando o carro se move (muito menos trabalho por quadro)
     this.group.traverse((o) => { if (o.isHumanoidRoot) return; o.matrixAutoUpdate = false; o.updateMatrix(); });
   }
+  // visual vindo de um modelo GLB: carroceria, rodas e volante do modelo; física, banco e motorista do jogo
+  buildGlb(tpl, C, color) {
+    const G = attachGlb(this, tpl, color);
+    const bodyMesh = this._add(this.body, G.body);
+    if (G.tail) { G.tail.material = tailMat; this.tail = G.tail; } else this.tail = this._add(this.body, new THREE.Mesh(C.tail, tailMat));
+    this.steeringWheel = this._add(this.body, new THREE.Group());
+    const sm = G.steering.mesh; sm.position.set(0, 0, 0); sm.quaternion.identity(); this.steeringWheel.add(sm);
+    this.steeringWheel.position.copy(G.steering.pos); this.steeringWheel.rotation.order = 'YXZ';
+    this.steeringWheel.rotation.x = new THREE.Euler().setFromQuaternion(G.steering.quat, 'YXZ').x;
+    this.wheels = [];
+    for (const w of G.wheels) {
+      const pivot = this._add(this.group, new THREE.Group()); pivot.position.copy(w.pos);
+      const holder = new THREE.Group(); w.mesh.position.set(0, 0, 0); w.mesh.quaternion.copy(w.quat); holder.add(w.mesh); pivot.add(holder);
+      this.wheels.push({ pivot, holder, front: w.front, sx: Math.sign(w.pos.x) || 1, sz: Math.sign(w.pos.z) });
+    }
+    this.door = null; this.signMesh = null;
+    this.lodMesh = this._add(this.group, new THREE.Group()); this.lodMesh.visible = false;
+    this.glassMesh = new THREE.Group();
+    this.detail = [bodyMesh, this.steeringWheel, ...this.wheels.map((w) => w.pivot)]; this.detailParts = [];
+    this.exhausts = [[-0.09, 0.32, -this.T.L / 2], [0.09, 0.32, -this.T.L / 2]];
+    this.lod = false; this.glbBuilt = true;
+    this.seat = new THREE.Vector3(...C.seat); this.seatCfg = C.seatCfg || null; this.travel = C.travel ?? 1;
+    this.group.traverse((o) => { if (o.isHumanoidRoot) return; o.matrixAutoUpdate = false; o.updateMatrix(); });
+  }
   // abre/fecha a porta do motorista (0 = fechada, 1 = aberta)
   setDoor(k) {
     if (!this.door) return;
@@ -837,6 +866,7 @@ export class Vehicle {
   }
   // longe: tira as peças de detalhe da cena (fica só a malha única); perto: devolve
   setLOD(far) {
+    if (this.glbBuilt) { this.lod = false; return; } // modelo 3D: sempre o mesmo (é raro no mapa)
     if (far === this.lod) return;
     this.lod = far;
     const parts = [...this.detail, ...this.detailParts];

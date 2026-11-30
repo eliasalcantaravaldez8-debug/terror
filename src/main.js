@@ -118,7 +118,7 @@ function build() {
   };
   const eh = city.ethanHouse;
   // vitrine: Fúria V12, Besouro e Coupé estacionados na rua em frente à casa
-  const sz = roadC(3) - 4.75; const showcase = [['furia', 0xd8a010, eh.door[0] + 9, sz], ['besouro', 0x6aa8c8, eh.door[0] - 6, sz], ['coupe', 0xb01818, eh.door[0] - 13, sz], ['moto_esportiva', 0x1a1a1a, eh.door[0] + 15, sz], ['moto_custom', 0x5a1010, eh.door[0] + 17, sz], ['scooter', 0x2a6ab0, eh.door[0] + 19, sz]];
+  const sz = roadC(3) - 4.75; const showcase = [['furia', 0xd8a010, eh.door[0] + 9, sz], ['besouro', 0x6aa8c8, eh.door[0] - 6, sz], ['coupe', 0xb01818, eh.door[0] - 13, sz], ['supercarro', undefined, eh.door[0] - 21, sz], ['moto_esportiva', 0x1a1a1a, eh.door[0] + 15, sz], ['moto_custom', 0x5a1010, eh.door[0] + 17, sz], ['scooter', 0x2a6ab0, eh.door[0] + 19, sz]];
   const cleared = city.parkedCars.filter((pc) => !showcase.some((sc) => Math.hypot(pc.x - sc[2], pc.z - sc[3]) < 7));
   // carro estacionado não pode nascer dentro de poste, muro, banca ou casa: confere o espaço antes
   const blocked = (pc) => { const f = [Math.sin(pc.heading), Math.cos(pc.heading)], g0 = world.groundFn(pc.x, pc.z); for (let k = -1; k <= 1; k++) { const px = pc.x + f[0] * 1.6 * k, pz = pc.z + f[1] * 1.6 * k; for (const bx of world.query(px - 0.75, pz - 0.75, px + 0.75, pz + 0.75)) { if (bx.maxY <= g0 + 0.35 || bx.minY >= g0 + 1.3) continue; const cx = Math.max(bx.minX, Math.min(px, bx.maxX)), cz = Math.max(bx.minZ, Math.min(pz, bx.maxZ)); if (Math.hypot(px - cx, pz - cz) < 0.75) return true; } } return false; };

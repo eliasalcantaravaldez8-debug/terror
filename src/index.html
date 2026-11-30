@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entre Sombras — Beta 0.1</title>
+<title>Entre Sombras — Beta 0.2</title>
 <style>
   :root { --fg: #f1ece2; --accent: #e0a050; --panel: rgba(12, 12, 16, 0.82); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--fg); font-family: 'Segoe UI', Arial, sans-serif; }
@@ -117,7 +117,7 @@
 <div id="title" class="overlay">
   <h1>ENTRE SOMBRAS</h1>
   <h2>LOS VALLES</h2>
-  <div id="beta-tag" style="margin:-6px 0 14px;font-size:13px;letter-spacing:3px;color:#e0a050">BETA 0.1 · versão de teste — pode ter bugs · o progresso fica salvo neste navegador</div>
+  <div id="beta-tag" style="margin:-6px 0 14px;font-size:13px;letter-spacing:3px;color:#e0a050">BETA 0.2 · versão de teste — pode ter bugs · o progresso fica salvo neste navegador</div>
   <div class="menu">
     <button id="btn-play" disabled>CARREGANDO...</button>
     <button id="btn-new" hidden>NOVA CAMPANHA — ETHAN</button>
@@ -177,6 +177,7 @@
     <div class="row"><label for="opt-fps">Painel de desempenho (F3) · medição (F4)</label><input id="opt-fps" type="checkbox"></div>
     <div class="row"><label for="opt-voice">Volume das vozes (dublagem)</label><span><input id="opt-voice" type="range" min="0" max="2" step="0.05"> <span id="opt-voice-v"></span></span></div>
     <div class="row" style="font-size:12px;opacity:.75"><span id="voice-info"></span></div>
+    <div class="row" style="font-size:11px;opacity:.7"><span>Créditos de modelos 3D: “Mid-Engine Supercar” por <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener" style="color:#e0a050">vinish.dev</a>, licença <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#e0a050">CC BY 4.0</a> (modificado). Demais modelos, texturas e sons: gerados pelo jogo.</span></div>
     <div class="row"><label for="opt-auto">Diálogos avançam sozinhos</label><input id="opt-auto" type="checkbox"></div>
     <div class="row"><label for="opt-guns">Todas as armas liberadas (sem precisar comprar)</label><input id="opt-guns" type="checkbox"></div>
     <div id="gpu-info" style="font-size:11px;opacity:.6;max-width:340px"></div>
