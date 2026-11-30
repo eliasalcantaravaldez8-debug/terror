@@ -66,6 +66,10 @@ const LODM = Q.lodMul || 1; // distâncias de detalhe (maiores no Ultra)
 
 const $ = (id) => document.getElementById(id);
 const loadingText = (t) => { const el = $('loading-text'); if (el) el.textContent = t; };
+// qualquer erro antes de o jogo ficar pronto aparece escrito na tela (em vez de tela preta)
+function showLoadError(msg) { if (G.ready) return; loadingText('Erro ao carregar: ' + msg); const h = $('loading-hint'); if (h) h.innerHTML = 'Tente atualizar a página. Se continuar, mande um print desta tela para o desenvolvedor.<br>Navegador: ' + navigator.userAgent.replace(/[<>]/g, ''); G.error = G.error || msg; }
+window.addEventListener('error', (e) => { const m = e.message || ''; if (/WebAssembly|ResizeObserver/.test(m)) return; showLoadError(m || 'erro desconhecido'); });
+window.addEventListener('unhandledrejection', (e) => { const m = String((e.reason && e.reason.message) || e.reason || ''); if (/WebAssembly|models\//.test(m)) return; showLoadError(m); });
 
 // ---------------- RENDERIZADOR ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: Q.aa, powerPreference: 'high-performance' });
@@ -93,23 +97,32 @@ const G = {}; // estado global do jogo (exposto para testes em window.game)
 window.game = G; G.THREE = THREE; G.mats = () => _mats(); G.debugWheelClip = debugWheelClip; G.CAR_TYPES = CAR_TYPES;
 G.freeWeapons = settings.freeWeapons;
 
-function build() {
+async function build() {
   const t0 = performance.now();
+  // etapas com porcentagem: a tela atualiza entre uma e outra (antes ficava tudo congelado até terminar)
+  const stage = async (t, pct) => { loadingText(`${t} — ${pct}%`); const bar = $('loading-bar'); if (bar) bar.style.width = pct + '%'; await new Promise((r) => setTimeout(r, 0)); };
+  await stage('Preparando o mundo', 3);
   const world = new CollisionWorld();
   const sky = new Sky(scene, renderer, Q.far); if (post) post.attachSky(sky);
   sky.setShadows(Q.shadows, Q.size, Q.extent);
   const city = new City(scene, world); city.lodMul = LODM;
+  await stage('Gerando Los Valles', 8);
   city.build();
+  await stage('Construindo prisão, aeroporto e zona industrial', 42);
   const zones = new Zones(scene, world, city);
   zones.build();
+  await stage('Gerando Blackwood', 52);
   const blackwood = new Blackwood(scene, world, city);
   blackwood.build();
+  await stage('Gerando Westhaven, a ponte e o estádio', 60);
   const westhaven = new Westhaven(scene, world, city); G.westhaven = westhaven;
   if (G.onWesthavenBuild) G.onWesthavenBuild(westhaven); westhaven.build();
+  await stage('Plantando árvores e grama', 78);
   city.buildTrees();
   // grama 3D (não na qualidade Baixa)
   const grass = Q.grass ? new Grass(scene, city.grassRects, (x, z) => world.groundFn(x, z), { radius: Q.grass, spacing: Q.grass > 60 ? 1.05 : 1.25 }) : null;
   Batcher.recordHard = false; Batcher.hardGrid.clear();
+  await stage('Estacionando carros e motos', 85);
   setSeed(777);
   const cars = []; const drivers = [];
   const makeCar = (type, color) => {
@@ -130,6 +143,7 @@ function build() {
   const player = new Player(scene, world, CHARACTERS.ethan.look);
   player.place(eh.door[0], eh.door[1] + 3.5, 0);
   drivers.push(...spawnTraffic(Q.traffic, (type) => makeCar(type), player));
+  await stage('Chamando os moradores', 92);
   const npcs = [];
   for (const s of city.shopkeepers) npcs.push(new NPC(scene, world, shopkeeperLook(), { name: 'Atendente — ' + s.shop, role: 'shop', lines: [pick(SHOP_LINES), pick(SHOP_LINES)], x: s.x, z: s.z, heading: s.heading }));
   for (const p of city.npcs) if (p.kind === 'police') npcs.push(new NPC(scene, world, policeLook(), { name: 'Policial', role: 'police', lines: POLICE_LINES, x: p.x, z: p.z, behavior: 'patrol' }));
@@ -169,6 +183,7 @@ function build() {
   }
   if (city.bank) { const B = city.bank; const gd = new NPC(scene, world, { ...policeLook(), hat: null, shirt: 0x1a1a1e, pants: 0x1a1a1e, badge: true }, { name: 'Segurança do banco', role: 'guard', lines: ['Bom dia. Fila à esquerda, por favor.'], x: B.guard[0], z: B.guard[1], heading: B.heading, behavior: 'stand', hp: 90 }); gd.gun = true; gd.gunDmg = 6; gd.onlyPlayer = true; npcs.push(gd); city.bank.guardNpc = gd; }
   for (const n of npcs) world.dynamic.add(n);
+  await stage('Acendendo as luzes', 97);
   const lights = new TrafficLights();
   const cam = new ThirdPersonCamera(camera, world, settings);
   cam.yaw = Math.PI; cam.pitch = 0.22;
@@ -2065,17 +2080,17 @@ function adaptResolution(dt) {
 }
 
 // ---------------- INÍCIO ----------------
-loadingText('Gerando Los Valles...');
-setTimeout(() => {
+loadingText('Preparando...');
+setTimeout(async () => {
   try {
-    build(); bindUI();
+    await build(); bindUI(); loadingText('Pronto!');
     $('loading').style.display = 'none';
     G.ready = true;
     frame();
     const pending = SAVE.takePendingLoad();
     if (pending) { const d = SAVE.readSlot(pending); if (d) startFromState(d); }
   } catch (e) {
-    console.error(e); loadingText('Erro ao iniciar: ' + e.message);
+    console.error(e); showLoadError(e && e.message ? e.message : String(e));
     G.error = e;
   }
 }, 30);

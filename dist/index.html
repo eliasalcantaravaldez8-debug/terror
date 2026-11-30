@@ -124,7 +124,22 @@
     <button id="btn-ryan" hidden>CAMPANHA DE RYAN</button>
     <button id="btn-load" hidden>CARREGAR JOGO</button>
   </div>
-  <div id="loading"><span id="loading-text">Carregando...</span></div>
+  <div id="loading"><span id="loading-text">Carregando...</span>
+    <div style="width:min(420px,80vw);height:6px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><div id="loading-bar" style="height:100%;width:2%;background:#e0a050;transition:width .3s"></div></div>
+    <div id="loading-hint" style="margin-top:10px;font-size:12px;opacity:.75;max-width:640px;margin-left:auto;margin-right:auto">A primeira carga gera as três cidades: pode levar até 1 minuto em computadores mais fracos.</div>
+    <div id="device-warn" style="display:none;margin-top:12px;font-size:14px;color:#ffb070;max-width:640px;margin-left:auto;margin-right:auto"></div>
+  </div>
+<script>
+  // avisos antes do jogo carregar: celular/tablet (sem teclado e mouse) e navegador sem 3D
+  (function () { var w = document.getElementById('device-warn'), msgs = [];
+    var touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    if (touchOnly) msgs.push('Este jogo precisa de um computador com teclado e mouse. No celular ou tablet ele pode demorar muito para carregar e não dá para jogar.');
+    try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) msgs.push('Seu navegador não está com o 3D (WebGL) ativado. Use o Chrome, Edge ou Firefox atualizado e ative a aceleração por hardware nas configurações.'); } catch (e) { }
+    if (msgs.length) { w.innerHTML = msgs.join('<br><br>'); w.style.display = 'block'; }
+    // erro antes do jogo ficar pronto: escreve na tela (em vez de ficar preto)
+    window.addEventListener('error', function (e) { if (window.game && window.game.ready) return; var m = e.message || 'erro desconhecido'; if (/WebAssembly|ResizeObserver/.test(m)) return;
+      var t = document.getElementById('loading-text'); if (t) t.textContent = 'Erro ao carregar: ' + m; var h = document.getElementById('loading-hint'); if (h) h.textContent = 'Tente atualizar a página. Se continuar, mande um print desta tela.'; }); })();
+</script>
   <div class="controls">
     <kbd>W A S D</kbd> mover &nbsp; <kbd>Shift</kbd> correr &nbsp; <kbd>Espaço</kbd> pular / freio de mão<br>
     <kbd>Mouse</kbd> girar a câmera &nbsp; <kbd>Roda</kbd> distância da câmera<br>
