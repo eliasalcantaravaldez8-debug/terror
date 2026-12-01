@@ -14,7 +14,7 @@ function angDamp(a, b, k, dt) {
 export class NPC {
   static ragdolls = true;
   constructor(scene, world, look, opts = {}) {
-    this.world = world; this.scene = scene;
+    this.world = world; this.scene = scene; this.id = NPC._ids = (NPC._ids || 0) + 1;
     this.model = new Humanoid(look);
     scene.add(this.model.root);
     this.name = opts.name || 'Pedestre';
@@ -143,19 +143,38 @@ export class NPC {
       if (this.pose) mode = this.pose;
     } else switch (this.behavior) {
       case 'loop': {
-        if (this.wait > 0) { this.wait -= dt; break; }
+        // VIDA: paradas com propósito (celular, olhar vitrine, conversar com outro pedestre), pressa na chuva, olhar para o jogador
+        const raining = ctx && ctx.raining;
+        if (this.wait > 0) { this.wait -= dt;
+          if (this.chatWith) { const o = this.chatWith; if (o.removed || o.behavior !== 'loop' || o.chatWith !== this) { this.chatWith = null; this.wait = 0; } else wantHeading = Math.atan2(o.x - this.x, o.z - this.z); }
+          else if (this.lookAt) wantHeading = this.lookAt;
+          if (this.wait <= 0) { this.phone = false; this.chatWith = null; this.lookAt = null; this.model.lookYaw = 0; }
+          break; }
+        if (this.role === 'ped' && !this.eventRole && ctx && pd < 70 && (this.lifeT = (this.lifeT ?? rr(4, 14)) - dt) <= 0) {
+          this.lifeT = rr(6, 18); const r = rand();
+          if (!raining && r < 0.3) { this.phone = true; this.wait = rr(4, 9); } // olha o celular
+          else if (!raining && r < 0.55) this.wantChat = 25; // quer conversar: para com o próximo pedestre que cruzar
+          else if (!raining && r < 0.75) { this.lookAt = this.heading + (rand() < 0.5 ? 1 : -1) * Math.PI / 2; this.wait = rr(2, 4); } // para e olha a vitrine / a rua
+        }
+        // conversa: quando cruza com outro pedestre na calçada, os dois param e conversam
+        if (this.wantChat > 0 && ctx && ctx.npcs && (this.wantChat -= dt) > 0 && (this.chatScan = (this.chatScan || 0) - dt) <= 0) { this.chatScan = 0.4;
+          const o = ctx.npcs.find((n) => n !== this && n.role === 'ped' && n.behavior === 'loop' && !n.chatWith && !(n.wait > 0) && !n.eventRole && !n.inCar && Math.hypot(n.x - this.x, n.z - this.z) < 2.6);
+          if (o) { const t = rr(7, 15); this.chatWith = o; o.chatWith = this; this.wait = t; o.wait = t; this.phone = o.phone = false; this.wantChat = 0; break; } }
+        // olha para o jogador quando ele passa perto
+        this.model.lookYaw = pd < 4 && player.mode === 'foot' ? Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(Math.atan2(pdx, pdz) - this.heading), Math.cos(Math.atan2(pdx, pdz) - this.heading)))) : this.model.lookYaw * 0.9;
         const [x1, z1] = this.loopPos(this.s + this.dir * 1.2);
         const blocked = Math.hypot(player.x - x1, player.z - z1) < 0.9 && player.mode === 'foot';
         if (blocked) break;
-        const ns = this.s + this.dir * this.walkSpeed * dt;
+        const spd = this.walkSpeed * (raining ? 1.7 : 1); // chuva: apressa o passo
+        const ns = this.s + this.dir * spd * dt;
         const [tx, tz] = this.loopPos(ns);
         const res = this.world.resolveCircle(tx, tz, this.r, this.y, this.y + 1.7, 0.4, this);
         const moved = Math.hypot(res.x - this.x, res.z - this.z);
         if (res.hit && moved < this.walkSpeed * dt * 0.3) this.stuck += dt; else this.stuck = 0;
         if (this.stuck > 1.2) { this.dir *= -1; this.stuck = 0; }
         wantHeading = Math.atan2(tx - this.x, tz - this.z);
-        this.x = res.x; this.z = res.z; this.s = ns; moveSpeed = this.walkSpeed;
-        if (rand() < dt * 0.04) this.wait = rr(2, 5);
+        this.x = res.x; this.z = res.z; this.s = ns; moveSpeed = spd;
+        if (!raining && rand() < dt * 0.02) this.wait = rr(2, 5);
         break;
       }
       case 'patrol': {
@@ -251,11 +270,11 @@ export class NPC {
     this.speed = damp(this.speed, moveSpeed, 8, dt);
     if (this.behavior !== 'sleep' && this.behavior !== 'chair' && !this.fixedY) this.y = damp(this.y, this.world.groundAt(this.x, this.z, 0.2, this.y), 20, dt);
     // pedestres muito longe não são desenhados (a neblina já os esconderia)
-    if (this.role === 'ped') this.model.mesh.visible = pd < 150;
+    if (this.role === 'ped') { const far = pd >= 150; this.model.mesh.visible = !far && !(this.realSkin && this.realSkin.active); if (this.realSkin) this.realSkin.obj.visible = !far && this.realSkin.active; }
     this.animSkip += dt;
     const stepT = pd > 45 ? 0.1 : 0;
     if (this.animSkip >= stepT) {
-      this.model.update(this.animSkip, { speed: this.speed, grounded: true, mode, talk: this.talking && mode === 'foot', crouch, phone: this.phone, aim: this.aimPose && (this.behavior === 'hostile' || this.behavior === 'gang' || this.behavior === 'mug') });
+      this.model.update(this.animSkip, { speed: this.speed, grounded: true, mode, talk: (this.talking || (this.chatWith && this.wait > 0 && Math.floor(this.wait * 0.7 + (this.id % 2) * 1.3) % 2 === 0)) && mode === 'foot', crouch, phone: this.phone, aim: this.aimPose && (this.behavior === 'hostile' || this.behavior === 'gang' || this.behavior === 'mug') });
       this.animSkip = 0;
     }
     this.sync();

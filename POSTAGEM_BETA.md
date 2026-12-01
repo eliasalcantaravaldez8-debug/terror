@@ -1,13 +1,13 @@
-# Entre Sombras — Beta 0.4 (texto pronto para a página do jogo)
+# Entre Sombras — Beta 0.5 (texto pronto para a página do jogo)
 
 ## Arquivo para enviar
-- **`EntreSombras-Beta-0.4-web.zip`**: versão para jogar no navegador (itch.io, Game Jolt, Newgrounds etc.). O `index.html` está na raiz do ZIP, como esses sites exigem.
+- **`EntreSombras-Beta-0.5-web.zip`**: versão para jogar no navegador (itch.io, Game Jolt, Newgrounds etc.). O `index.html` está na raiz do ZIP, como esses sites exigem.
 - `EntreSombras.zip`: pacote completo (jogo + código-fonte), para quem quiser baixar.
 
 ## Como publicar no itch.io (gratuito)
 1. Entre em itch.io → **Upload new project**.
 2. **Kind of project**: `HTML`.
-3. Envie `EntreSombras-Beta-0.4-web.zip` e marque **"This file will be played in the browser"**.
+3. Envie `EntreSombras-Beta-0.5-web.zip` e marque **"This file will be played in the browser"**.
 4. **Viewport**: 1280 × 720, marque **"Fullscreen button"** e **"Click to launch in fullscreen"** (recomendado).
 5. Em **Release status**, escolha **In development**. Em **Pricing**, escolha grátis ou "pague quanto quiser".
 6. Cole a descrição abaixo, adicione capturas de tela e salve como **Public**, ou como **Draft** se quiser testar primeiro.
@@ -16,7 +16,7 @@
 
 ## Descrição (copiar e colar)
 
-**ENTRE SOMBRAS — Beta 0.4**
+**ENTRE SOMBRAS — Beta 0.5**
 
 Depois de sete anos preso, Ethan Cross sai da penitenciária de Los Valles com uma única pergunta: quem traiu o grupo? Ao lado de Ryan, ele segue os nomes de um livro e descobre que o passado está mais perto do que imaginava.
 

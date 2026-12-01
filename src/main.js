@@ -40,6 +40,7 @@ import { Praca } from './praca.js';
 import { Voice } from './voice.js';
 import { Weather } from './weather.js';
 import { TouchControls, TOUCH_DEVICE } from './touch.js';
+import { PEOPLE_MODELS, requestPerson, peopleReady, RealSkin } from './people.js';
 import { Match, AWAYS } from './football.js';
 import { Fx } from './fx.js';
 import { Pet, BREEDS, DOG_NAMES, CAT_NAMES, warmBreeds, breedReady } from './animals.js';
@@ -304,6 +305,7 @@ function syncSettingsUI() {
   $('opt-time').value = G.sky.current || 'dia'; $('opt-sound').checked = settings.sound;
   $('opt-voice').value = settings.voiceVol ?? 1; $('opt-voice-v').textContent = Math.round((settings.voiceVol ?? 1) * 100) + '%';
   $('voice-info').textContent = G.voice && G.voice.count ? `Dublagem: ${G.voice.count} falas gravadas encontradas em dist/voz/` : 'Dublagem: nenhum arquivo de voz encontrado em dist/voz/ (falas só com legenda). Veja voz/ROTEIRO_DUBLAGEM.md';
+  $('opt-real').checked = settings.realPeople !== false;
   $('opt-adaptive').checked = settings.adaptive; $('opt-auto').checked = settings.autoDialog; $('opt-guns').checked = settings.freeWeapons; G.freeWeapons = settings.freeWeapons;
   $('gpu-info').textContent = (gpuName ? 'Placa de vídeo: ' + gpuName.replace(/ANGLE \(|\)$/g, '') : '') + ' · resolução ' + Math.round(pixelRatio * 100) + '%';
   $('opt-dist').value = G.cam ? G.cam.footDist : 4.2; $('opt-dist-v').textContent = (G.cam ? G.cam.footDist : 4.2).toFixed(1);
@@ -317,6 +319,7 @@ function bindUI() {
   $('opt-dist').oninput = (e) => { G.cam.footDist = +e.target.value; $('opt-dist-v').textContent = G.cam.footDist.toFixed(1); };
   $('opt-fps').onchange = (e) => { settings.showFps = e.target.checked; G.perf.toggle(settings.showFps); saveSettings(); };
   $('opt-voice').oninput = (e) => { settings.voiceVol = +e.target.value; $('opt-voice-v').textContent = Math.round(settings.voiceVol * 100) + '%'; if (G.voice) G.voice.setVolume(settings.voiceVol); saveSettings(); };
+  $('opt-real').onchange = (e) => { settings.realPeople = e.target.checked; saveSettings(); if (!e.target.checked) for (const n of G.npcs) if (n.realSkin) n.realSkin.setActive(false); };
   $('opt-auto').onchange = (e) => { settings.autoDialog = e.target.checked; saveSettings(); };
   $('opt-guns').onchange = (e) => { settings.freeWeapons = e.target.checked; G.freeWeapons = settings.freeWeapons; saveSettings(); };
   $('opt-adaptive').onchange = (e) => { settings.adaptive = e.target.checked; saveSettings(); if (!settings.adaptive) G.setPixelRatio(Q.pr); };
@@ -1102,6 +1105,7 @@ function eventSpot(minD = 45, maxD = 120) {
   const pts = [[l.cx, l.cz - h], [l.cx + h, l.cz], [l.cx, l.cz + h], [l.cx - h, l.cz]]; return { p: pts[side], along: side % 2 === 0 ? [1, 0] : [0, 1] };
 }
 function spawnNpc(look, opts) { const n = new NPC(scene, G.world, look, opts); G.npcs.push(n); G.world.dynamic.add(n); return n; }
+G.spawnNpc = spawnNpc; G.randomPedestrian = randomPedestrian;
 function panicAround(x, z, r = 40) { for (const n of G.npcs) if (n.role === 'ped' && n.alive && !n.gang && !n.eventRole && Math.hypot(n.x - x, n.z - z) < r) { n.behavior = 'panic'; n.panicFrom = [x, z]; n.panicT = 10; } }
 const EVENTS = {
   gangues() {
@@ -1844,7 +1848,7 @@ function step(dt) {
   if (active && !locked2 && hit('KeyF')) playerPunch();
   punchCd -= dt; pulsoCd -= dt;
   updateEat(dt);
-  updateDriverModels(dt); updateDoors(dt); updateJack(dt); updateHeist(dt); updateDealers(dt); updateEvents(dt); updateBoarding(dt); updateFlight(dt); updateEmergency(dt); updateStoreKeepers(dt); updateMallShoppers(); updateWrecks(dt); updatePets(dt); updateWesthaven(dt); updateBlackwoodTraffic(dt); updateStadium(dt); if (G.praca) G.praca.update(dt, G); if (G.voice) G.voice.update(dt); if (G.weather && started) G.weather.update(dt); if (G.spawnMark) { G.spawnMark.t -= dt; if (G.spawnMark.t <= 0 || (G.car && Math.hypot(G.car.x - G.spawnMark.x, G.car.z - G.spawnMark.z) < 4)) G.spawnMark = null; }
+  updateDriverModels(dt); updateDoors(dt); updateJack(dt); updateHeist(dt); updateDealers(dt); updateEvents(dt); updateBoarding(dt); updateFlight(dt); updateEmergency(dt); updateStoreKeepers(dt); updateMallShoppers(); updateWrecks(dt); updatePets(dt); updateWesthaven(dt); updateBlackwoodTraffic(dt); updateStadium(dt); updateRealPeople(dt); if (G.praca) G.praca.update(dt, G); if (G.voice) G.voice.update(dt); if (G.weather && started) G.weather.update(dt); if (G.spawnMark) { G.spawnMark.t -= dt; if (G.spawnMark.t <= 0 || (G.car && Math.hypot(G.car.x - G.spawnMark.x, G.car.z - G.spawnMark.z) < 4)) G.spawnMark = null; }
   // interiores das casas: só desenha os que estão perto (o jogador ou a câmera)
   if ((interiorT -= dt) <= 0) { interiorT = 0.25; const cx = G.camera.position.x, cz = G.camera.position.z; for (const it of G.city.interiors) { const dx = it.x - p.x, dz = it.z - p.z, ex = it.x - cx, ez = it.z - cz; const R = (it.r || 40) * LODM; it.group.visible = dx * dx + dz * dz < R * R || ex * ex + ez * ez < R * R * 0.56; } }
   if (active && !locked2 && hit('KeyQ') && G.campaign().tools.pulso) {
@@ -1938,7 +1942,7 @@ function step(dt) {
   if (active) updatePolice(dt);
   for (const c of G.cars) if (c.driver === null && c.awake) c.awake = c.updatePassive(dt);
   // NPCs
-  const cctx = combatCtx();
+  const cctx = combatCtx(); cctx.raining = !!(G.weather && G.weather.level > 0.3); cctx.npcs = cctx.npcs || G.npcs;
   const nearCars = G.cars.filter((c) => Math.abs(c.speed) > 0.5 && Math.abs(c.x - p.x) < 120 && Math.abs(c.z - p.z) < 120);
   for (const n of G.npcs) {
     const d = Math.hypot(n.x - p.x, n.z - p.z);
@@ -2088,6 +2092,29 @@ function adaptResolution(dt) {
   if (pr !== pixelRatio) G.setPixelRatio(pr);
 }
 
+// PESSOAS REALISTAS: as pessoas mais perto da câmera usam os avatares Rocketbox; o resto usa o boneco leve
+const REAL = { max: TOUCH_DEVICE ? 6 : (Q.peds >= 70 ? 14 : 9), dist: 38, t: 0, skins: new Set(), started: false };
+G.RealSkin = RealSkin; G.requestPerson = requestPerson; G.PEOPLE_MODELS = PEOPLE_MODELS;
+function realCandidate(n) { return n.model && !n.removed && !n.inCar && (n.role === 'ped' || n.role === 'shop' || n.role === 'dealer' || n.role === 'enemy' || n.role === 'gang') && !n.storyKey; }
+function updateRealPeople(dt) {
+  if (!started || settings.realPeople === false) return;
+  if (!REAL.started) { REAL.started = true; let i = 0; for (const m of PEOPLE_MODELS) setTimeout(() => requestPerson(m.name), 1500 + 900 * i++); } // carrega aos poucos, depois que o jogo abre
+  if ((REAL.t -= dt) <= 0) {
+    REAL.t = 0.3; const cam = G.camera.position;
+    const list = G.npcs.filter(realCandidate).map((n) => [Math.hypot(n.x - cam.x, n.z - cam.z), n]).filter(([d]) => d < REAL.dist).sort((a, b) => a[0] - b[0]).slice(0, REAL.max).map(([, n]) => n);
+    const want = new Set(list);
+    for (const n of want) {
+      if (!n.realName) { const fem = !!(n.model.look && n.model.look.female); const opts = PEOPLE_MODELS.filter((m) => m.female === fem); n.realName = opts[(n.id ?? Math.floor(Math.random() * 99)) % opts.length].name; }
+      if (!n.realSkin) { if (peopleReady(n.realName)) { try { n.realSkin = new RealSkin(n.model, n.realName); REAL.skins.add(n.realSkin); } catch (e) { console.warn(e); n.realName = null; } } continue; }
+      n.realSkin.setActive(true);
+    }
+    for (const sk of REAL.skins) { const n = G.npcs.find((x) => x.realSkin === sk); if (!n || n.removed) { sk.dispose(); REAL.skins.delete(sk); continue; } if (!want.has(n)) sk.setActive(false); }
+  }
+  // perto: todo quadro; mais longe: metade dos quadros (o movimento continua suave)
+  REAL.frame = (REAL.frame || 0) + 1; const cam = G.camera.position;
+  for (const sk of REAL.skins) { if (!sk.active) continue; const r = sk.h.root.position; const far = Math.abs(r.x - cam.x) + Math.abs(r.z - cam.z) > 16; if (!far || ((REAL.frame + (sk._ph ??= Math.random() < 0.5 ? 0 : 1)) & 1)) sk.update(); }
+}
+G.updateRealPeople = updateRealPeople;
 // ---------------- INÍCIO ----------------
 G.touch = new TouchControls(G);
 loadingText('Preparando...');

@@ -60,6 +60,13 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - **História inicial**: fale com Ryan Cole → vá até a delegacia → fale com o delegado. As falas ficam em `src/characters.js` e são fáceis de editar.
 - **Minimapa** que gira com a câmera e mostra o objetivo (amarelo) e o seu carro (azul).
 
+## Atualização: pessoas realistas com vida (Beta 0.5)
+
+- 5 avatares realistas (Microsoft Rocketbox, MIT): 3 homens de negócios, 1 mulher de negócios e 1 operária com capacete. Viram as pessoas mais próximas da câmera (até 14 no PC, 6 no celular); de longe aparece o boneco leve.
+- Eles usam o esqueleto animado do jogo: andam, correm, sentam, conversam e caem com o mesmo ragdoll realista (atropelamento, socos, tiros).
+- Vida na rua: param para olhar o celular, olham vitrines, param para conversar quando cruzam com alguém, olham para você quando passa perto, apressam o passo na chuva e fogem de tiros.
+- Opção para desligar as pessoas realistas em PCs fracos (Esc → Opções).
+
 ## Atualização: batidas com amassado e correções (Beta 0.4)
 
 - **Batidas realistas**: a lataria amassa no lugar do impacto (mais forte quanto maior a velocidade, acumulando), faróis e lanternas quebram em batidas fortes de frente/trás e o vidro trinca em batidas muito fortes. O carro atingido também amassa. Oficina/posto consertam tudo.
@@ -429,5 +436,6 @@ npm run dev       # recompila automaticamente ao salvar
 
 - Código do jogo: do autor do projeto.
 - [Three.js](https://threejs.org) (motor 3D): licença MIT, embutido em `dist/game.js`.
-- Modelos, texturas e sons: **gerados por código** dentro do projeto, com uma exceção:
+- Modelos, texturas e sons: **gerados por código** dentro do projeto, com estas exceções:
+- **Pessoas realistas**: avatares Microsoft Rocketbox, Copyright (c) 2020 Microsoft, licença MIT (`assets/people/`). Texto completo da licença em `CREDITOS.txt`.
 - **Supercarro Áureo GT**: modelo 3D "Mid-Engine Supercar" por vinish.dev (https://vinish.dev/free-3d-models/), licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — modificado: malha simplificada e comprimida para o jogo; usado como o "Supercarro Áureo GT". Arquivo em `assets/supercarro.glb`. Quem redistribuir o jogo precisa manter este crédito.
