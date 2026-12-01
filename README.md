@@ -60,6 +60,12 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - **História inicial**: fale com Ryan Cole → vá até a delegacia → fale com o delegado. As falas ficam em `src/characters.js` e são fáceis de editar.
 - **Minimapa** que gira com a câmera e mostra o objetivo (amarelo) e o seu carro (azul).
 
+## Atualização: versão para celular (Beta 0.3)
+
+- O jogo **detecta sozinho** como foi aberto: no celular/tablet (tela de toque sem mouse) aparecem os controles de toque; no PC não aparece nada. Num PC com tela de toque, os botões surgem ao tocar e somem ao usar mouse ou teclado.
+- Controles de toque: direcional analógico (andar, correr no limite, dirigir: cima acelera, baixo freia/ré, lados viram), arrastar a tela para a câmera, toque rápido para avançar diálogo, botões AÇÃO (brilha quando há algo para fazer), soco, atirar/mirar/recarregar/trocar arma (quando armado), pular / freio de mão, agachar, pulso (Ryan), 📱 celular, ☰ menu e "pular cena".
+- No celular: qualidade gráfica começa na Baixa, tela cheia e horizontal ao começar, aviso para girar o aparelho, HUD reorganizado.
+
 ## Atualização: Supercarro Áureo GT (modelo 3D)
 
 - Carro novo feito a partir de um modelo 3D realista ("Mid-Engine Supercar", de vinish.dev, CC BY 4.0): carroceria, interior, rodas e volante do modelo, com a física, o motorista, a luz de freio e a oficina do jogo.

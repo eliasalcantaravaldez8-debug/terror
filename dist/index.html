@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entre Sombras — Beta 0.2</title>
+<title>Entre Sombras — Beta 0.3</title>
 <style>
   :root { --fg: #f1ece2; --accent: #e0a050; --panel: rgba(12, 12, 16, 0.82); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--fg); font-family: 'Segoe UI', Arial, sans-serif; }
@@ -117,7 +117,7 @@
 <div id="title" class="overlay">
   <h1>ENTRE SOMBRAS</h1>
   <h2>LOS VALLES</h2>
-  <div id="beta-tag" style="margin:-6px 0 14px;font-size:13px;letter-spacing:3px;color:#e0a050">BETA 0.2 · versão de teste — pode ter bugs · o progresso fica salvo neste navegador</div>
+  <div id="beta-tag" style="margin:-6px 0 14px;font-size:13px;letter-spacing:3px;color:#e0a050">BETA 0.3 · versão de teste — pode ter bugs · o progresso fica salvo neste navegador</div>
   <div class="menu">
     <button id="btn-play" disabled>CARREGANDO...</button>
     <button id="btn-new" hidden>NOVA CAMPANHA — ETHAN</button>
@@ -127,15 +127,15 @@
   <div id="loading"><span id="loading-text">Carregando...</span>
     <div style="width:min(420px,80vw);height:6px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden"><div id="loading-bar" style="height:100%;width:2%;background:#e0a050;transition:width .3s"></div></div>
     <div id="loading-hint" style="margin-top:10px;font-size:12px;opacity:.75;max-width:640px;margin-left:auto;margin-right:auto">A primeira carga gera as três cidades: pode levar até 1 minuto em computadores mais fracos.</div>
-    <div id="device-warn" style="display:none;margin-top:12px;font-size:14px;color:#ffb070;max-width:640px;margin-left:auto;margin-right:auto"></div>
+    <div id="device-warn" style="display:none;margin-top:12px;font-size:14px;color:#9fd8a0;max-width:640px;margin-left:auto;margin-right:auto"></div>
   </div>
 <script>
   // avisos antes do jogo carregar: celular/tablet (sem teclado e mouse) e navegador sem 3D
   (function () { var w = document.getElementById('device-warn'), msgs = [];
     var touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
-    if (touchOnly) msgs.push('Este jogo precisa de um computador com teclado e mouse. No celular ou tablet ele pode demorar muito para carregar e não dá para jogar.');
+    if (touchOnly) msgs.push('Celular detectado: controles de toque ativados. Jogue com o celular na horizontal. A primeira carga pode demorar mais no celular.');
     try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) msgs.push('Seu navegador não está com o 3D (WebGL) ativado. Use o Chrome, Edge ou Firefox atualizado e ative a aceleração por hardware nas configurações.'); } catch (e) { }
-    if (msgs.length) { w.innerHTML = msgs.join('<br><br>'); w.style.display = 'block'; }
+    if (msgs.length) { w.innerHTML = msgs.join('<br><br>'); w.style.display = 'block'; if (msgs.some(function (m) { return /WebGL/.test(m); })) w.style.color = '#ffb070'; }
     // erro antes do jogo ficar pronto: escreve na tela (em vez de ficar preto)
     window.addEventListener('error', function (e) { if (window.game && window.game.ready) return; var m = e.message || 'erro desconhecido'; if (/WebAssembly|ResizeObserver/.test(m)) return;
       var t = document.getElementById('loading-text'); if (t) t.textContent = 'Erro ao carregar: ' + m; var h = document.getElementById('loading-hint'); if (h) h.textContent = 'Tente atualizar a página. Se continuar, mande um print desta tela.'; }); })();

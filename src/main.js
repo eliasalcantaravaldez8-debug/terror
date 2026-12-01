@@ -39,6 +39,7 @@ import { Stadium, ST, TROPHIES } from './stadium.js';
 import { Praca } from './praca.js';
 import { Voice } from './voice.js';
 import { Weather } from './weather.js';
+import { TouchControls, TOUCH_DEVICE } from './touch.js';
 import { Match, AWAYS } from './football.js';
 import { Fx } from './fx.js';
 import { Pet, BREEDS, DOG_NAMES, CAT_NAMES, warmBreeds, breedReady } from './animals.js';
@@ -48,7 +49,8 @@ import { rand, pick, setSeed, rr, glowTex, blobTex } from './textures.js';
 // ---------------- CONFIGURAÇÕES ----------------
 const DEFAULTS = { sensitivity: 1.0, invertY: false, quality: 'media', autoFollow: true, fov: 68, showFps: true, time: 'entardecer', sound: true, adaptive: true, autoDialog: false, freeWeapons: true, voiceVol: 1 };
 function loadSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('entreSombras.settings') || '{}') }; } catch (e) { return { ...DEFAULTS }; }
+  const base = { ...DEFAULTS, ...(TOUCH_DEVICE ? { quality: 'baixa', showFps: false } : {}) }; // celular: começa na qualidade Baixa (dá para mudar nas opções)
+  try { return { ...base, ...JSON.parse(localStorage.getItem('entreSombras.settings') || '{}') }; } catch (e) { return base; }
 }
 function saveSettings() { try { localStorage.setItem('entreSombras.settings', JSON.stringify(settings)); } catch (e) { /* ignora */ } }
 const settings = loadSettings();
@@ -248,6 +250,7 @@ renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 function requestLock() { try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
 G.unlockPointer = () => { G._relock = locked; if (locked) { G._selfUnlock = true; document.exitPointerLock?.(); } };
 G.relockPointer = () => { G._overlayT = performance.now(); if ((G._relock || locked) && started && !paused) requestLock(); };
+G._keys = keys; G._pressed = pressed; // teclas virtuais (controles de toque)
 const down = (...c) => c.some((k) => keys.has(k));
 const hit = (...c) => c.some((k) => pressed.has(k));
 G.consumeInteract = () => { if (pressed.has('KeyE')) { pressed.delete('KeyE'); return true; } return false; };
@@ -288,6 +291,7 @@ G.callCar = () => {
 };
 
 // ---------------- MENUS / UI ----------------
+G.showPause = (v) => showPause(v);
 function showPause(v) {
   paused = v; $('pause').style.display = v ? 'flex' : 'none';
   if (v) syncSettingsUI();
@@ -1883,12 +1887,13 @@ function step(dt) {
       run: down('ShiftLeft', 'ShiftRight'), jump: hit('Space') && !S.cut, crouch: p.crouchToggle,
     } : { x: 0, z: 0, run: false, jump: false, crouch: p.crouchToggle };
     if (G.testInput) Object.assign(input, G.testInput);
+    if (G.touch) G.touch.applyFoot(input);
     // caminhada roteirizada (cutscenes): o personagem anda de verdade até o ponto
     let moveYaw = G.cam.yaw;
     if (G.scriptWalk) { const w = G.scriptWalk; const dx = w.to[0] - p.x, dz = w.to[1] - p.z, d = Math.hypot(dx, dz); w.t = (w.t || 0) + dt;
       if (d < 0.35 || w.t > 15) { G.scriptWalk = null; input.x = 0; input.z = 0; } else { input.x = 0; input.z = 1; input.run = !!w.run; moveYaw = Math.atan2(dx, dz) - Math.PI; } }
     if (G.scope) { input.x = 0; input.z = 0; }
-    G.weapons.update(dt, active && !locked2 && !S.cut ? { aim: mouseAim || aimToggle || !!G.testAim, fire: mouseFire || !!G.testFire } : { aim: false, fire: false });
+    G.weapons.update(dt, active && !locked2 && !S.cut ? { aim: mouseAim || aimToggle || !!G.testAim || !!(G.touch && G.touch.on && G.touch.aim), fire: mouseFire || !!G.testFire || !!(G.touch && G.touch.on && G.touch.fire) } : { aim: false, fire: false });
     if (p.mode === 'foot') p.update(dt, input, moveYaw);
   }
   if (p.mode === 'car') {
@@ -1905,6 +1910,7 @@ function step(dt) {
       steer: (down('KeyA', 'ArrowLeft') ? 1 : 0) - (down('KeyD', 'ArrowRight') ? 1 : 0), handbrake: down('Space') ? 1 : 0,
     } : { throttle: 0, brake: 0, steer: 0, handbrake: S.cut ? 0 : 1 };
     if (G.testCarInput) input = { ...input, ...G.testCarInput };
+    if (G.touch && active && !locked2) G.touch.applyCar(input);
     if (G.custom.open) input = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
     if (G.forceCarInput) input = { brake: 0, handbrake: 0, ...G.forceCarInput };
     const sp0 = Math.abs(car.speed);
@@ -2080,6 +2086,7 @@ function adaptResolution(dt) {
 }
 
 // ---------------- INÍCIO ----------------
+G.touch = new TouchControls(G);
 loadingText('Preparando...');
 setTimeout(async () => {
   try {
