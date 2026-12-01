@@ -66,6 +66,7 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - Eles usam o esqueleto animado do jogo: andam, correm, sentam, conversam e caem com o mesmo ragdoll realista (atropelamento, socos, tiros).
 - Vida na rua: param para olhar o celular, olham vitrines, param para conversar quando cruzam com alguém, olham para você quando passa perto, apressam o passo na chuva e fogem de tiros.
 - Opção para desligar as pessoas realistas em PCs fracos (Esc → Opções).
+- Rosto vivo: piscam (às vezes duas vezes), mexem a boca quando conversam (ou seguindo o volume da voz dublada, quando houver), levantam as sobrancelhas falando e mexem os olhos.
 
 ## Atualização: batidas com amassado e correções (Beta 0.4)
 

@@ -243,7 +243,7 @@ export class Humanoid {
     this.mouth = new THREE.Mesh(Humanoid.mouthGeo, Humanoid.mouthMat); this.mouth.position.set(0, 0.0525, 0.1); this.mouth.scale.set(1.5, 0.05, 0.4); this.mouth.visible = false; this.bones.head.add(this.mouth);
   }
   // k: 0 (fechada) .. 1 (bem aberta)
-  setMouth(k) { const m = this.mouth; if (!m) return; m.visible = k > 0.03; m.scale.y = 0.05 + Math.min(1, k) * 0.75; m.position.y = 0.0525 - Math.min(1, k) * 0.006; }
+  setMouth(k) { this.mouthK = k; const m = this.mouth; if (!m) return; m.visible = k > 0.03; m.scale.y = 0.05 + Math.min(1, k) * 0.75; m.position.y = 0.0525 - Math.min(1, k) * 0.006; }
   punch() { this.punchT = 0.35; }
   // chute (futebol): perna direita vai para trás e chuta para a frente
   kick(power = 1) { this.kickT = 0.42; this.kickP = power; }
@@ -254,6 +254,7 @@ export class Humanoid {
 
   // p: {speed, grounded, vy, mode: 'foot'|'sit', talk, turn, accel}
   update(dt, p) {
+    this.talkNow = !!(p && p.talk); this.faceDt = (this.faceDt || 0) + dt; // rosto realista (people.js) lê isso
     const T = {}; // alvos
     for (const k of Object.keys(this.bones)) T[k] = [0, 0, 0];
     const speed = p.speed || 0;

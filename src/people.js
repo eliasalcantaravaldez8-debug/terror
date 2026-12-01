@@ -129,6 +129,45 @@ export class RealSkin {
       for (const c of b.children) if (c.isBone) apply(c);
     };
     apply(pelvis);
+    this.face(rootQ);
+    for (const m of this.meshes) m.skeleton.update();
+  }
+  // ROSTO: piscar, boca falando, sobrancelhas e olhos. Rotações feitas no espaço do mundo em volta do eixo lateral
+  // do personagem (independe dos eixos internos dos ossos): ângulo positivo leva para baixo o que está à frente.
+  face(rootQ) {
+    const h = this.h, B = this.bones; const dt = Math.min(0.1, h.faceDt || 0.016); h.faceDt = 0;
+    const f = this.f || (this.f = { t: Math.random() * 10, blinkT: 1 + Math.random() * 3, blink: 0, jaw: 0, brow: 0, eye: [0, 0], eyeT: 0, eyeTo: [0, 0],
+      right: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), browRest: {} });
+    f.t += dt;
+    // piscar: fecha e abre em ~0,15 s, a cada 2–6 s (às vezes duas vezes seguidas)
+    if ((f.blinkT -= dt) <= 0) { f.blink = 0.16; f.blinkT = Math.random() < 0.15 ? 0.25 : 2 + Math.random() * 4; }
+    let lid = 0; if (f.blink > 0) { f.blink -= dt; lid = Math.sin(Math.max(0, f.blink) / 0.16 * Math.PI); }
+    // boca: voz dublada (volume real) ou fala simulada (sílabas) quando está conversando
+    const talking = h.talkNow, voice = h.mouthK || 0;
+    const syl = talking ? Math.max(0, Math.sin(f.t * 13) * 0.6 + Math.sin(f.t * 7.3 + 1) * 0.4) * (0.6 + 0.4 * Math.abs(Math.sin(f.t * 2.1))) : 0;
+    f.jaw += (Math.max(voice, syl) - f.jaw) * Math.min(1, dt * 18);
+    f.brow += ((talking ? 0.5 + 0.5 * Math.max(0, Math.sin(f.t * 1.7)) : 0) - f.brow) * Math.min(1, dt * 4);
+    // olhos: pequenos movimentos (sacadas) e às vezes olham de lado
+    if ((f.eyeT -= dt) <= 0) { f.eyeT = 0.6 + Math.random() * 2.2; f.eyeTo = [(Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.12]; }
+    f.eye[0] += (f.eyeTo[0] - f.eye[0]) * Math.min(1, dt * 20); f.eye[1] += (f.eyeTo[1] - f.eye[1]) * Math.min(1, dt * 20);
+    f.right.set(1, 0, 0).applyQuaternion(rootQ); f.up.set(0, 1, 0).applyQuaternion(rootQ);
+    // volta os ossos do rosto à pose de repouso antes de aplicar (senão as rotações se acumulam quadro a quadro)
+    if (!f.rest) { f.rest = []; for (const n of ['MJaw', 'MBottomLip', 'LEyeBlinkTop', 'LEyeBlinkBottom', 'REyeBlinkTop', 'REyeBlinkBottom', 'LEye', 'REye']) { const b = B['Bip01 ' + n]; if (b) f.rest.push([b, b.quaternion.clone()]); } }
+    for (const [b, q] of f.rest) { b.quaternion.copy(q); b.updateMatrix(); b.updateMatrixWorld(true); }
+    const rot = (b, axis, ang) => { if (!b || !ang) return; b.getWorldQuaternion(_q); f.q.setFromAxisAngle(axis, ang); _q.premultiply(f.q); b.parent.getWorldQuaternion(_q2); b.quaternion.copy(_q2.invert().multiply(_q)); b.updateMatrix(); b.updateMatrixWorld(true); };
+    rot(B['Bip01 MJaw'], f.right, f.jaw * 0.22);
+    rot(B['Bip01 MBottomLip'], f.right, f.jaw * 0.08);
+    for (const s2 of ['L', 'R']) {
+      // pálpebras: descem (de cima) e sobem (de baixo) — esses ossos funcionam por deslocamento
+      for (const [n, dy] of [[`Bip01 ${s2}EyeBlinkTop`, -0.016], [`Bip01 ${s2}EyeBlinkBottom`, 0.004]]) { const b = B[n]; if (!b) continue;
+        const rest = f.browRest[n] || (f.browRest[n] = b.position.clone()); b.parent.updateMatrixWorld(true);
+        _v.copy(rest).applyMatrix4(b.parent.matrixWorld).addScaledVector(f.up, lid * dy); b.position.copy(_v.applyMatrix4(_m.copy(b.parent.matrixWorld).invert())); b.updateMatrix(); b.updateMatrixWorld(true); }
+      const eye = B[`Bip01 ${s2}Eye`]; rot(eye, f.up, f.eye[0]); rot(eye, f.right, f.eye[1]);
+      // sobrancelhas sobem um pouco enquanto fala
+      for (const n of [`Bip01 ${s2}InnerEyebrow`, `Bip01 ${s2}OuterEyebrow`]) { const b = B[n]; if (!b) continue;
+        const rest = f.browRest[n] || (f.browRest[n] = b.position.clone()); b.parent.updateMatrixWorld(true);
+        _v.copy(rest).applyMatrix4(b.parent.matrixWorld).addScaledVector(f.up, f.brow * 0.004); b.position.copy(_v.applyMatrix4(_m.copy(b.parent.matrixWorld).invert())); b.updateMatrix(); b.updateMatrixWorld(true); }
+    }
     for (const m of this.meshes) m.skeleton.update();
   }
   dispose() { if (this.obj.parent) this.obj.parent.remove(this.obj); }
