@@ -228,6 +228,7 @@ export class Blackwood {
     for (const [x0, z0, x1, z1] of [[-29, -29, 29, -29], [-29, -29, -29, 29], [29, -29, 29, 29]]) {
       const len = Math.hypot(x1 - x0, z1 - z0); const ang = Math.atan2(x1 - x0, z1 - z0);
       F.B.add(box(0.06, 2.2, len), M.metalLight, f.m((x0 + x1) / 2, CURB + 1.1, (z0 + z1) / 2, ang));
+      { const [ax, az] = f.pt(x0, z0), [bx, bz] = f.pt(x1, z1); this.world.addBox(Math.min(ax, bx) - 0.12, 0, Math.min(az, bz) - 0.12, Math.max(ax, bx) + 0.12, CURB + 2.2, Math.max(az, bz) + 0.12); } // cerca com colisão
     }
     const [lx, lz] = f.pt(0, -14);
     this.landmarks.push({ name: 'Fábrica abandonada', x: lx, z: lz, kind: 'factory' });

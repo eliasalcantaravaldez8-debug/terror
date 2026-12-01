@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as TX from './textures.js';
 import { mats, signMat, prodMat, homeMat, paint } from './materials.js';
 import { rand, rr, pick, setSeed } from './textures.js';
-import { inKeepOut, hillHeight, inBlackwood, bwOnRoad, onHighway, onBridge, deckY, inWesthaven, whOnRoad, BAY, PINES } from './places.js';
+import { inKeepOut, hillHeight, inBlackwood, bwOnRoad, onHighway, onBridge, deckY, inWesthaven, whOnRoad, BAY, PINES, HWY } from './places.js';
 
 export const N = 6;            // quarteirões por lado
 export const ROAD = 12;        // largura da rua
@@ -1706,8 +1706,9 @@ export class City {
   buildOutskirts() {
     const M = this.M; const B = new Batcher();
     const E = HALF, R = 560;
-    for (const [x, z, w, d] of [[0, (E + R) / 2, 2 * R, R - E], [0, -(E + R) / 2, 2 * R, R - E], [(E + R) / 2, 0, R - E, 2 * E], [-(E + R) / 2, 0, R - E, 2 * E]])
-      B.add(plane(w, d, 4), M.grass, mat(x, CURB, z));
+    // gramado em volta da cidade. No oeste, a faixa da rodovia fica sem grama (senão a grama cobre o asfalto)
+    const hw = HWY.w / 2, rects = [[-R, R, E, R], [-R, R, -R, -E], [E, R, -E, E], [-R, HWY.x0, -E, E], [HWY.x0, -E, -E, -hw], [HWY.x0, -E, hw, E]];
+    for (const [x0, x1, z0, z1] of rects) B.add(plane(x1 - x0, z1 - z0, 4), M.grass, mat((x0 + x1) / 2, CURB, (z0 + z1) / 2));
     B.add(plane(300, 1120, 4), M.grass, mat(R + 150, CURB, 0)); // terreno a leste (Blackwood)
     // colinas ao longe (baixo custo, sombreamento plano)
     const hillMat = new THREE.MeshLambertMaterial({ color: 0x3e5a2c, flatShading: true });

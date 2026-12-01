@@ -61,8 +61,16 @@ export class Westhaven {
   // terreno: faixa entre Los Valles e a baía, e todo o oeste (cidade + floresta)
   ground(B) {
     const M = this.M;
-    B.add(plane(BAY.x1 + 450, 1200, 4), M.grass, mat((-450 + BAY.x1) / 2, CURB - 0.01, 0));
-    B.add(plane(1900 + BAY.x0, 1400, 4), M.grass, mat((BAY.x0 - 1900) / 2, CURB - 0.01, 0));
+    // gramado com recortes onde há asfalto: rodovia, grade de ruas de Westhaven e chegada da ponte
+    // (antes a grama, mais alta, cobria as ruas — parecia que a rua não tinha carregado)
+    const hw = HWY.w / 2, gx0 = WH.x - WH.half, gx1 = WH.x + WH.half, gz = WH.half, bw = BRIDGE.w / 2;
+    const rects = [
+      [BAY.x1, HWY.x0, -600, 600], [HWY.x0, -450, -600, -hw], [HWY.x0, -450, hw, 600], // entre a baía e Los Valles
+      [-1900, gx0, -700, 700], [gx0, gx1, -700, -gz], [gx0, gx1, gz, 700], // em volta da grade de Westhaven
+      [gx1, BAY.x0, -700, -bw], [gx1, BAY.x0, bw, 700], // dos lados da chegada da ponte
+    ];
+    for (const [x0, x1, z0, z1] of rects) B.add(plane(x1 - x0, z1 - z0, 4), M.grass, mat((x0 + x1) / 2, CURB - 0.01, (z0 + z1) / 2));
+    B.add(plane(BAY.x0 - gx1, BRIDGE.w, 3), M.asphalt, mat((gx1 + BAY.x0) / 2, 0.012, 0)); // asfalto da chegada da ponte até a grade
     const hillMat = new THREE.MeshLambertMaterial({ color: 0x4e6e38, emissive: 0x16200e, flatShading: true }); hillMat.userData.castShadow = false;
     for (let i = 0; i < 18; i++) { const z = rr(-680, 680), x = rr(-1960, -1880); B.add(new THREE.ConeGeometry(rr(60, 120), rr(50, 110), 7, 1), hillMat, mat(x, 0, z)); }
     for (const z of [-720, 720]) for (let i = 0; i < 14; i++) B.add(new THREE.ConeGeometry(rr(60, 110), rr(40, 90), 7, 1), hillMat, mat(rr(-1900, -800), 0, z + rr(-30, 30)));
@@ -137,7 +145,7 @@ export class Westhaven {
       // pendurais (cabos verticais) a cada 8 m no vão e nos vãos laterais sobre a água
       for (let x = x1 - 4; x > x0 + 4; x -= 8) { const yd = deckY(x) + 1, yc = cy(x); if (yc - yd < 1.5) continue; B.add(cyl(0.05, 0.05, yc - yd, 4), dark, mat(x, (yc + yd) / 2, z)); }
       // ancoragens de concreto nas margens
-      for (const ax of [x1 + 20, x0 - 20]) B.add(box(8, 5, 6, 2, 2), M.concrete, mat(ax, 2.5, z));
+      for (const ax of [x1 + 20, x0 - 20]) { B.add(box(8, 5, 6, 2, 2), M.concrete, mat(ax, 2.5, z)); this.world.addCentered(ax, 0, z, 8, 5, 6); } // com colisão
     }
     // postes no tabuleiro
     for (let x = x1 - 10; x > x0; x -= 30) for (const s of [-1, 1]) { const y = deckY(x); B.add(cyl(0.08, 0.1, 6, 6), dark, mat(x, y + 3, s * (W / 2 - 0.2))); B.add(box(0.4, 0.12, 1.6), M.lamp, mat(x, y + 6, s * (W / 2 - 1))); this.city.lamps.push([x, y + 5.9, s * (W / 2 - 1)]); }
@@ -203,7 +211,7 @@ export class Westhaven {
       for (let l = 0; l < lv; l++) f.box(M.corr(pick(cols)), cx, CURB + l * 2.6, cz, 2.5, 2.6, 6.1, true, 2); }
     f.add(plane(inner * 2 - 4, 18, 4), M.concreteFlat, 0, CURB + 0.012, inner - 11);
     for (let i = 0; i < 3; i++) this.city.parkedCars.push({ x: F.x - 12 + i * 8, z: F.z + inner - 8, heading: 0, type: pick(['pickup', 'suv', 'pickup']) });
-    for (const s of [-1, 1]) F.B.add(box(0.05, 2.2, inner * 2 - 2), M.metalLight, f.m(s * (inner - 0.3), CURB + 1.1, 0));
+    for (const s of [-1, 1]) { F.B.add(box(0.05, 2.2, inner * 2 - 2), M.metalLight, f.m(s * (inner - 0.3), CURB + 1.1, 0)); f.collide(s * (inner - 0.3), CURB, 0, 0.2, 2.2, inner * 2 - 2); } // cerca com colisão
   }
   // floresta a oeste e ao norte/sul da cidade (árvores instanciadas, baratas)
   forest() {

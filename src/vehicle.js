@@ -758,6 +758,7 @@ export class Vehicle {
   }
   // reconstrói o visual (pintura, rodas, peças) mantendo física e ocupantes
   rebuild() {
+    this._dentList = null; this.dented = false; this.headBroken = false; this.tailBroken = false; this.glassCracked = false;
     for (const o of this.built) { if (o.parent) o.parent.remove(o); }
     this.built = [];
     this.build(this.mods.color);
@@ -854,9 +855,81 @@ export class Vehicle {
     this.detail = [bodyMesh, this.steeringWheel, ...this.wheels.map((w) => w.pivot)]; this.detailParts = [];
     this.exhausts = [[-0.09, 0.32, -this.T.L / 2], [0.09, 0.32, -this.T.L / 2]];
     this.lod = false; this.glbBuilt = true;
-    this.seat = new THREE.Vector3(...C.seat); this.seatCfg = C.seatCfg || null; this.travel = C.travel ?? 1;
+    this.seat = new THREE.Vector3(...C.seat); this.seatCfg = C.seatCfg || null; this.travel = 0.35; // caixas de roda justas: pouca rolagem
     this.group.traverse((o) => { if (o.isHumanoidRoot) return; o.matrixAutoUpdate = false; o.updateMatrix(); });
   }
+  // ---------- DANO VISUAL: amassados, faróis quebrados e vidro trincado ----------
+  // dir (mundo): de dentro do carro para o ponto da batida. impact: velocidade do choque (m/s)
+  dentFromWorld(dx, dz, impact) {
+    if (this.charred || this.T.moto) return;
+    const T = this.T, c = Math.cos(this.heading), s2 = Math.sin(this.heading);
+    // mundo -> local do carro (x lateral, z para a frente)
+    const lx = dx * c - dz * s2, lz = dx * s2 + dz * c; const n = Math.hypot(lx, lz) || 1; const ux = lx / n, uz = lz / n;
+    const hw = T.W / 2, hl = T.L / 2, t = Math.min(hw / Math.max(1e-3, Math.abs(ux)), hl / Math.max(1e-3, Math.abs(uz)));
+    const px = ux * t, pz = uz * t, py = Math.min(T.belt, 0.45 + Math.random() * 0.3);
+    this.dent(px, py, pz, -ux, -uz, impact);
+    // faróis / lanternas quebram em batidas fortes de frente ou de trás; vidro trinca em batidas muito fortes
+    if (impact > 7 && uz > 0.6 && !this.headBroken) { this.headBroken = true; for (const o of this.detail || []) if (o.material === headMat || o.material === xenonMat) o.visible = false; }
+    if (impact > 7 && uz < -0.6 && !this.tailBroken) { this.tailBroken = true; if (this.tail) this.tail.visible = false; }
+    if (impact > 10) this.crackGlass();
+  }
+  // empurra os vértices perto de (px,py,pz) na direção (ix,iz) — afundamento com borda suave e irregular
+  dent(px, py, pz, ix, iz, impact) {
+    const R = Math.min(1.15, 0.45 + impact * 0.045), depth = Math.min(0.2, impact * 0.011), MAX = 0.32;
+    const meshes = this.dentMeshes(); const hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+    for (const { mesh, inv } of meshes) {
+      const g = mesh.geometry, pos = g.attributes.position; if (!g.userData.orig) g.userData.orig = pos.array.slice();
+      const o = g.userData.orig; const v = new THREE.Vector3(); const touched = new Set();
+      for (let i = 0; i < pos.count; i++) {
+        v.set(o[i * 3], o[i * 3 + 1], o[i * 3 + 2]); if (inv) v.applyMatrix4(inv.m);
+        const ddx = v.x - px, ddy = (v.y - py) * 1.3, ddz = v.z - pz; const d = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz); if (d > R) continue;
+        const f = Math.cos((d / R) * Math.PI / 2) ** 2 * (0.6 + 0.8 * hash(v.x, v.y, v.z)); const k = depth * f;
+        let x = pos.getX(i) + ix * k, z = pos.getZ(i) + iz * k, y = pos.getY(i) - k * 0.25;
+        // limite: nenhum ponto afunda mais que MAX do original
+        const ox = o[i * 3], oy = o[i * 3 + 1], oz = o[i * 3 + 2]; const mv = Math.hypot(x - ox, y - oy, z - oz); if (mv > MAX) { const r = MAX / mv; x = ox + (x - ox) * r; y = oy + (y - oy) * r; z = oz + (z - oz) * r; }
+        pos.setXYZ(i, x, y, z); touched.add(i - (i % 3));
+      }
+      if (!touched.size) continue;
+      // normais facetadas só nos triângulos amassados (lata amassada reflete torto)
+      const nrm = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), cc = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+      if (!g.index) for (const t0 of touched) { a.fromBufferAttribute(pos, t0); b.fromBufferAttribute(pos, t0 + 1); cc.fromBufferAttribute(pos, t0 + 2); e1.subVectors(b, a).cross(e2.subVectors(cc, a)).normalize(); for (let j = 0; j < 3; j++) nrm.setXYZ(t0 + j, e1.x, e1.y, e1.z); }
+      else g.computeVertexNormals();
+      pos.needsUpdate = true; nrm.needsUpdate = true; g.computeBoundingSphere();
+    }
+    this.dented = true;
+  }
+  // malhas da lataria deste carro, com geometria própria (na 1ª batida deixa de compartilhar com carros iguais)
+  dentMeshes() {
+    if (this._dentList) return this._dentList;
+    const list = []; const root = this.body;
+    root.updateMatrixWorld(true); const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    root.traverse((o) => { if (!o.isMesh || o === this.steeringWheel || !o.geometry || !o.geometry.attributes.position) return;
+      const mn = o.material && o.material.name; if (o.material && o.material.transparent) return; // vidros e lentes não amassam
+      if (this.glbBuilt ? !/Paint|Gap|Arch|Plastic|Carbon|Grille|Under|Mesh_Hex|Plate|Seal|Lamp|Trim/.test(mn || '') : o.material !== bodyMat) return;
+      if (this.wheels && this.wheels.some((w) => { let p = o; while (p) { if (p === w.pivot) return true; p = p.parent; } return false; })) return;
+      // copia a geometria em metros, nas coordenadas da carroceria (modelos 3D vêm com posições comprimidas e escala no nó)
+      const rel = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld); const src = o.geometry, g = new THREE.BufferGeometry();
+      const sp = src.attributes.position, arr = new Float32Array(sp.count * 3), v = new THREE.Vector3();
+      for (let i = 0; i < sp.count; i++) { v.fromBufferAttribute(sp, i).applyMatrix4(rel); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }
+      g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      for (const [k, a] of Object.entries(src.attributes)) if (k !== 'position' && k !== 'normal') g.setAttribute(k, a);
+      if (src.index) g.setIndex(src.index); for (const gr of src.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+      if (src.index) g.computeVertexNormals(); else { const na = new Float32Array(sp.count * 3), nm = new THREE.Matrix3().getNormalMatrix(rel), sn = src.attributes.normal; for (let i = 0; i < sp.count; i++) { v.fromBufferAttribute(sn, i).applyMatrix3(nm).normalize(); na.set([v.x, v.y, v.z], i * 3); } g.setAttribute('normal', new THREE.BufferAttribute(na, 3)); }
+      g.userData = {}; o.geometry = g; list.push({ mesh: o, inv: null }); });
+    // agora as malhas ficam presas direto na carroceria, sem a escala/posição do nó original
+    for (const { mesh } of list) { if (mesh.parent !== root) { root.add(mesh); this.built.push(mesh); } mesh.matrixAutoUpdate = false; mesh.matrix.identity(); mesh.position.set(0, 0, 0); mesh.quaternion.identity(); mesh.scale.set(1, 1, 1); mesh.matrixWorldNeedsUpdate = true; }
+    this._dentList = list; return list;
+  }
+  crackGlass() {
+    if (this.glassCracked) return; this.glassCracked = true;
+    if (!Vehicle.crackMat) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.fillStyle = 'rgba(30,40,48,0.75)'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(235,240,245,0.85)'; g.lineWidth = 1.2;
+      for (let k = 0; k < 3; k++) { const cx = 40 + Math.random() * 176, cy = 40 + Math.random() * 176; for (let i = 0; i < 14; i++) { let x = cx, y = cy; const a = Math.random() * 6.28; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += Math.cos(a + (Math.random() - 0.5) * 0.7) * 14; y += Math.sin(a + (Math.random() - 0.5) * 0.7) * 14; g.lineTo(x, y); } g.stroke(); } for (const r of [10, 22, 36]) { g.beginPath(); g.arc(cx, cy, r, 0, 6.28); g.stroke(); } }
+      const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; Vehicle.crackMat = new THREE.MeshPhongMaterial({ map: t, transparent: true, opacity: 0.9, depthWrite: false, shininess: 60, side: THREE.DoubleSide }); }
+    const swap = (o) => { if (o.isMesh && o.material && o.material.transparent && !(o.material.name === 'Lens' || o.material.name === 'Lens_Red')) { o.material = Vehicle.crackMat; if (!o.geometry.attributes.uv) { const n = o.geometry.attributes.position.count, uv = new Float32Array(n * 2), p = o.geometry.attributes.position; for (let i = 0; i < n; i++) { uv[i * 2] = p.getX(i) * 1.5 + p.getZ(i) * 1.5; uv[i * 2 + 1] = p.getY(i) * 1.5; } o.geometry = o.geometry.clone(); o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } } };
+    this.body.traverse(swap); if (this.glassMesh) this.glassMesh.traverse(swap);
+  }
+  // conserto completo (oficina / posto): lataria, faróis e vidros novos
+  repairBody() { this._dentList = null; this.dented = false; this.headBroken = false; this.tailBroken = false; this.glassCracked = false; this.rebuild(); }
   // abre/fecha a porta do motorista (0 = fechada, 1 = aberta)
   setDoor(k) {
     if (!this.door) return;
@@ -866,7 +939,8 @@ export class Vehicle {
   }
   // longe: tira as peças de detalhe da cena (fica só a malha única); perto: devolve
   setLOD(far) {
-    if (this.glbBuilt) { this.lod = false; return; } // modelo 3D: sempre o mesmo (é raro no mapa)
+    if (this.glbBuilt) { this.lod = false; return; }
+    if (this.dented && far) far = false; // amassado: mantém a malha detalhada // modelo 3D: sempre o mesmo (é raro no mapa)
     if (far === this.lod) return;
     this.lod = far;
     const parts = [...this.detail, ...this.detailParts];
@@ -1025,6 +1099,7 @@ export class Vehicle {
       this.speed *= 1 - Math.min(0.85, Math.abs(head) * 0.9 + 0.05);
       if (Math.abs(head) > 0.6 && impact > 2) this.speed = -Math.sign(this.speed || 1) * impact * 0.15;
       this.lastHit = impact; this.hitCar = null;
+      if (impact > 2.2) this.dentFromWorld(-hitN[0], -hitN[1], impact); // amassa a lataria no lado da batida
       // transfere impulso a outros carros próximos
       if (others) for (const o of others) {
         if (o === this) continue;
@@ -1032,7 +1107,7 @@ export class Vehicle {
         const d = Math.hypot(dx, dz);
         if (d < (T.L + o.T.L) / 2 + 0.3 && d > 0.01) {
           o.pushVx += (dx / d) * impact * 0.4; o.pushVz += (dz / d) * impact * 0.4;
-          o.awake = true; this.hitCar = o;
+          o.awake = true; this.hitCar = o; if (impact > 2.2 && o.dentFromWorld) o.dentFromWorld(-dx / d, -dz / d, impact * 0.8); // o carro atingido também amassa
         }
       }
     } else { this.lastHit = 0; this.hitCar = null; }
@@ -1049,12 +1124,16 @@ export class Vehicle {
     const ty = (hf + hb + hlft + hr) / 4;
     const k = dt > 0 ? 1 - Math.exp(-12 * dt) : 1;
     this.y += (ty - this.y) * k;
-    const tPitch = Math.atan2(hb - hf, T.wheelBase) - (dt > 0 ? THREE.MathUtils.clamp((this.speed - (this._lastSpeed ?? this.speed)) / dt * 0.003, -0.03, 0.03) * (this.travel ?? 1) : 0);
-    const tRoll = Math.atan2(hlft - hr, T.W) + THREE.MathUtils.clamp(this.yawRate * this.speed * 0.005, -0.04, 0.04) * (this.travel ?? 1);
+    // inclinação do TERRENO (rampa, ponte, meio-fio): vale para o carro inteiro, rodas incluídas
+    // balanço da SUSPENSÃO (acelerar, frear, curva): só na carroceria, limitado pela folga das caixas de roda
+    const gPitch = Math.atan2(hb - hf, T.wheelBase), gRoll = Math.atan2(hlft - hr, T.W);
+    const tPitch = -(dt > 0 ? THREE.MathUtils.clamp((this.speed - (this._lastSpeed ?? this.speed)) / dt * 0.003, -0.03, 0.03) * (this.travel ?? 1) : 0);
+    const tRoll = THREE.MathUtils.clamp(this.yawRate * this.speed * 0.005, -0.04, 0.04) * (this.travel ?? 1);
     this._lastSpeed = this.speed;
+    this.gPitch = (this.gPitch ?? gPitch) + (gPitch - (this.gPitch ?? gPitch)) * k; this.gRoll = (this.gRoll ?? gRoll) + (gRoll - (this.gRoll ?? gRoll)) * k;
     this.pitch += (tPitch - this.pitch) * k; this.roll += (tRoll - this.roll) * k;
     this.group.position.set(this.x, this.y, this.z);
-    this.group.rotation.set(0, this.heading, 0); this.group.updateMatrix();
+    this.group.rotation.order = 'YXZ'; this.group.rotation.set(this.gPitch, this.heading, this.gRoll); this.group.updateMatrix();
     this.body.rotation.set(this.pitch, 0, this.roll);
     this.wheelSpin += this.speed / T.wr * dt;
     for (const w of this.wheels) {
@@ -1066,7 +1145,7 @@ export class Vehicle {
       this.body.rotation.set(this.pitch, 0, this.lean); this.steeringWheel.rotation.y = this.steer * 0.8;
       for (const w of this.wheels) w.pivot.rotation.z = this.lean;
     } else this.steeringWheel.rotation.z = -this.steer * 3;
-    this.tail.material = this.braking ? tailBrakeMat : tailMat;
+    this.tail.material = this.braking ? tailBrakeMat : tailMat; if (this.tailBroken) this.tail.visible = false;
     this.body.updateMatrix(); this.steeringWheel.updateMatrix();
     for (const w of this.wheels) { w.pivot.updateMatrix(); w.holder.updateMatrix(); }
   }

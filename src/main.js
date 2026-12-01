@@ -1634,7 +1634,7 @@ async function service(kind) {
   } else if (kind === 'oficina') {
     const car = G.car; if (!car) return; const cost = Math.round((1 - car.health) * 400) + 20;
     if (C.money < cost) { toast('Conserto custa R$ ' + cost); return; }
-    G.addMoney(-cost); car.health = 1; if (car.wreck === 1) { car.wreck = 0; wrecks.delete(car); } toast('Carro consertado (R$ ' + cost + ')'); SAVE.writeSlot('auto', snapshot());
+    G.addMoney(-cost); car.health = 1; if (car.wreck === 1) { car.wreck = 0; wrecks.delete(car); } if (car.dented || car.glassCracked || car.headBroken || car.tailBroken) car.repairBody(); toast('Carro consertado (R$ ' + cost + ')'); SAVE.writeSlot('auto', snapshot());
   } else if (kind === 'posto') {
     const car = G.car; if (!car) return; const liters = (1 - car.fuel) * car.tank; const cost = Math.round(liters * 5.89);
     if (liters < 0.5) { toast('O tanque já está cheio'); return; }
@@ -2000,7 +2000,10 @@ function step(dt) {
   updateBlobs();
   if (G.car && G.sky.night > 0.4) {
     const [fx, fz] = G.car.forward;
-    G.headlight.intensity = 60;
+    // farol: mais fraco quando há uma parede logo à frente (antes estourava em branco no muro)
+    { const W = G.world; let near = 45; for (let d = 1.5; d < 14; d += 1.5) { const x = G.car.x + fx * (2.2 + d), z = G.car.z + fz * (2.2 + d);
+        if (W.query(x - 0.2, z - 0.2, x + 0.2, z + 0.2).some((b) => b.maxY > G.car.y + 0.6 && b.minY < G.car.y + 1.4 && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)) { near = d; break; } }
+      const want = near >= 14 ? 34 : 34 * Math.max(0.12, (near / 14) ** 2); G.headlight.intensity += (want - G.headlight.intensity) * Math.min(1, dt * 6); }
     G.headlight.position.set(G.car.x + fx * 2.2, G.car.y + 0.8, G.car.z + fz * 2.2);
     G.headlight.target.position.set(G.car.x + fx * 20, G.car.y - 1.5, G.car.z + fz * 20);
   } else G.headlight.intensity = 0;
@@ -2056,7 +2059,7 @@ function updateLighting(dt, p) {
     G.lampLights.forEach((L, i) => {
       const l = scored[i] && scored[i][1];
       L.visible = on && !!l;
-      if (l) { L.position.set(l[0], l[1] - 0.3, l[2]); L.intensity = 90 * n; }
+      if (l) { L.position.set(l[0], l[1] - 0.3, l[2]); L.intensity = 38 * n; } // antes 90: perto do poste a imagem estourava (paredes e chão brancos)
     });
   }
 }

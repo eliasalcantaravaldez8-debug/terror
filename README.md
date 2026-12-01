@@ -60,6 +60,14 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - **História inicial**: fale com Ryan Cole → vá até a delegacia → fale com o delegado. As falas ficam em `src/characters.js` e são fáceis de editar.
 - **Minimapa** que gira com a câmera e mostra o objetivo (amarelo) e o seu carro (azul).
 
+## Atualização: batidas com amassado e correções (Beta 0.4)
+
+- **Batidas realistas**: a lataria amassa no lugar do impacto (mais forte quanto maior a velocidade, acumulando), faróis e lanternas quebram em batidas fortes de frente/trás e o vidro trinca em batidas muito fortes. O carro atingido também amassa. Oficina/posto consertam tudo.
+- **Ruas que "não carregavam"**: a grama cobria a rodovia e as avenidas de Westhaven; agora o asfalto aparece com faixas.
+- **Pneus estranhos**: em rampas (ponte) a carroceria inclinava e as rodas não; agora o carro inteiro acompanha o terreno.
+- **Luz forte demais**: faróis que estouravam em branco ao chegar perto de paredes, postes e brilho noturno mais contidos.
+- **Paredes sem colisão**: âncoras da ponte, cerca da zona industrial de Westhaven e cerca da fábrica de Blackwood agora têm física.
+
 ## Atualização: versão para celular (Beta 0.3)
 
 - O jogo **detecta sozinho** como foi aberto: no celular/tablet (tela de toque sem mouse) aparecem os controles de toque; no PC não aparece nada. Num PC com tela de toque, os botões surgem ao tocar e somem ao usar mouse ou teclado.

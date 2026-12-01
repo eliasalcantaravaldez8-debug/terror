@@ -57,7 +57,7 @@ export class UltraPost {
   render(night = 0) {
     const r = this.renderer; const tm = r.toneMapping;
     this.tone.uniforms.toneMappingExposure.value = r.toneMappingExposure;
-    this.bloom.strength = 0.26 + night * 0.4; this.bloom.threshold = 0.84 - night * 0.14;
+    this.bloom.strength = 0.22 + night * 0.22; this.bloom.threshold = 0.86 - night * 0.08; // brilho noturno mais contido (antes estourava em paredes iluminadas)
     r.toneMapping = THREE.NoToneMapping; // a cena vai para a textura sem tone mapping (feito no passe próprio)
     this.composer.render();
     r.toneMapping = tm;
