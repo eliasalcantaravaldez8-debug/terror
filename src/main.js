@@ -134,12 +134,22 @@ async function build() {
   };
   const eh = city.ethanHouse;
   // vitrine: Fúria V12, Besouro e Coupé estacionados na rua em frente à casa
-  const sz = roadC(3) - 4.75; const showcase = [['furia', 0xd8a010, eh.door[0] + 9, sz], ['besouro', 0x6aa8c8, eh.door[0] - 6, sz], ['coupe', 0xb01818, eh.door[0] - 13, sz], ['supercarro', undefined, eh.door[0] - 21, sz], ['moto_esportiva', 0x1a1a1a, eh.door[0] + 15, sz], ['moto_custom', 0x5a1010, eh.door[0] + 17, sz], ['scooter', 0x2a6ab0, eh.door[0] + 19, sz]];
+  const sz = roadC(3) - 4.75; const showcase = [['furia', 0xd8a010, eh.door[0] + 9, sz], ['besouro', 0x6aa8c8, eh.door[0] - 6, sz], ['coupe', 0xb01818, eh.door[0] - 13, sz], ['supercarro', 0xd89a10, eh.door[0] - 21, sz], ['moto_esportiva', 0x1a1a1a, eh.door[0] + 15, sz], ['moto_custom', 0x5a1010, eh.door[0] + 17, sz], ['scooter', 0x2a6ab0, eh.door[0] + 19, sz]];
   const cleared = city.parkedCars.filter((pc) => !showcase.some((sc) => Math.hypot(pc.x - sc[2], pc.z - sc[3]) < 7));
   // carro estacionado não pode nascer dentro de poste, muro, banca ou casa: confere o espaço antes
   const blocked = (pc) => { const f = [Math.sin(pc.heading), Math.cos(pc.heading)], g0 = world.groundFn(pc.x, pc.z); for (let k = -1; k <= 1; k++) { const px = pc.x + f[0] * 1.6 * k, pz = pc.z + f[1] * 1.6 * k; for (const bx of world.query(px - 0.75, pz - 0.75, px + 0.75, pz + 0.75)) { if (bx.maxY <= g0 + 0.35 || bx.minY >= g0 + 1.3) continue; const cx = Math.max(bx.minX, Math.min(px, bx.maxX)), cz = Math.max(bx.minZ, Math.min(pz, bx.maxZ)); if (Math.hypot(px - cx, pz - cz) < 0.75) return true; } } return false; };
   for (const pc of cleared) { if (blocked(pc)) continue; const c = makeCar(rand() < 0.14 ? pick(MOTO_TYPES) : pc.type); c.place(pc.x, pc.z, pc.heading); c.parked = true; }
   for (const [type, color, x, z] of showcase) { const c = makeCar(type, color); c.place(x, z, -Math.PI / 2); c.parked = true; c.fuel = 1; }
+  // SUPERCARROS espalhados pelas três cidades, cada um de uma cor (substituem carros estacionados comuns)
+  { const colors = [0xb01818, 0x1f8a3a, 0xe0b414, 0x1d4fb8, 0x111111, 0xf2f2f2, 0xe86a10, 0x7a2aa8];
+    const zones = [[0, 0, 160], [-1150, 0, 300], [640, 0, 150], [-330, -200, 120]]; // centro de Los Valles, Westhaven, Blackwood, aeroporto
+    const cand = cars.filter((c) => c.parked && !c.T.moto && c.type !== 'supercarro' && c.type !== 'police' && Math.hypot(c.x - eh.door[0], c.z - eh.door[1]) > 60);
+    const chosen = []; let ci = 0;
+    for (const [zx, zz, zr] of zones) { const inZone = cand.filter((c) => Math.hypot(c.x - zx, c.z - zz) < zr && !chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 60));
+      for (let k = 0; k < 2 && inZone.length; k++) { const c = inZone.splice(Math.floor(rand() * inZone.length), 1)[0]; chosen.push(c); } }
+    for (const c of chosen) { const [x, z, h] = [c.x, c.z, c.heading]; scene.remove(c.group); world.dynamic.delete(c); cars.splice(cars.indexOf(c), 1);
+      const s2 = makeCar('supercarro', colors[ci++ % colors.length]); s2.place(x, z, h); s2.parked = true; }
+    G.supercarSpots = chosen.map((c) => [Math.round(c.x), Math.round(c.z)]); }
   const ethanCar = makeCar('sedan', 0x1d3f72);
   ethanCar.place(eh.driveway[0], eh.driveway[1], eh.heading + Math.PI);
   ethanCar.owner = 'Ethan'; ethanCar.fuel = 1;
@@ -244,7 +254,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked && started && !overlayOpen()) showPause(true);
 });
 renderer.domElement.addEventListener('click', () => { if (started && !paused && !overlayOpen()) requestLock(); if (G.story) G.story.advance = true; });
-let mouseFire = false, mouseAim = false, aimToggle = false;
+let mouseFire = false, mouseAim = false, aimToggle = false, mousePunchHeld = false;
 renderer.domElement.addEventListener('mousedown', (e) => { if (!locked) return; if (wheel.open) { if (e.button === 0) closeWheel(true); else closeWheel(false); return; } if (e.button === 0) mouseFire = true; if (e.button === 2) mouseAim = true; });
 window.addEventListener('mouseup', (e) => { if (e.button === 0) mouseFire = false; if (e.button === 2) mouseAim = false; });
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -620,6 +630,11 @@ function enterCar(car) {
   if (car.wreck >= 2) { toast(car.wreck === 3 ? 'Este carro está destruído' : 'Está pegando fogo!'); return; }
   if (car.driver === 'ai' || G.police.some((u) => u.car === car)) { toast('Este carro está ocupado'); return; }
   if (!car.owner && car.parked && G.state[G.state.char] && !G.mission) witnessCrime(0.35, 'roubo');
+  // animação de entrar: anda até a porta, abre, senta e fecha (moto e cenas de missão entram direto)
+  if (!car.T.moto && car.door && !G.story.cut && !G.jack && G.player.mode === 'foot') {
+    const P = G.player; car.jacked = true; car.driver = 'jack'; car.speed = 0;
+    G.jack = { car, t: 0, phase: 'walk', noVictim: true, x0: P.x, z0: P.z }; G.inputLocked = true; return;
+  }
   enterCarDirect(car);
 }
 function enterCarDirect(car) {
@@ -1004,8 +1019,10 @@ G.damageCar = damageCar; G.explodeCar = explodeCar; G.wrecks = wrecks;
 // ROUBO DE CARRO: vai até a porta, abre, tira o motorista, entra e fecha
 function stealCar(car) {
   const P = G.player;
-  if (Math.abs(car.speed) > 3.5) { toast('O carro está andando — espere ele parar (num semáforo, por exemplo)', 2.5); return; }
+  if (Math.abs(car.speed) > 12) { toast('O carro está rápido demais — espere ele diminuir', 2.5); return; }
   const di = G.drivers.findIndex((d) => d.car === car); if (di >= 0) G.drivers.splice(di, 1);
+  const ai = G.aiDrivers.findIndex((d) => d.car === car); if (ai >= 0) G.aiDrivers.splice(ai, 1);
+  for (const L of [whTraffic, bwTraffic]) { const k = L.findIndex((t) => t.car === car); if (k >= 0) L.splice(k, 1); } // trânsito de Westhaven/Blackwood: o carro agora é do jogador
   const pd = driverPool.find((d) => d.car === car); if (pd) pd.busy = true;
   car.jacked = true; car.driver = 'jack'; car.speed = 0;
   G.jack = { car, t: 0, phase: 'walk', pool: pd, look: pd ? pd.model.look : randomPedestrian(), x0: P.x, z0: P.z };
@@ -1022,7 +1039,7 @@ function updateJack(dt) {
     if (J.t >= 0.6) { J.phase = 'open'; J.t = 0; P.heading = car.heading - Math.PI / 2; P.sync(); }
   } else if (J.phase === 'open') {
     car.setDoor(Math.min(1, J.t / 0.35)); P.model.update(dt, { speed: 0, grounded: true, mode: 'foot' });
-    if (J.t >= 0.35) { J.phase = 'pull'; J.t = 0; P.model.punch(); }
+    if (J.t >= 0.35) { if (J.noVictim) { J.phase = 'enter'; J.t = 0; enterCarDirect(car); } else { J.phase = 'pull'; J.t = 0; P.model.punch(); } }
   } else if (J.phase === 'pull') {
     P.model.update(dt, { speed: 0, grounded: true, mode: 'foot' });
     if (!J.npc) {
@@ -1039,7 +1056,7 @@ function updateJack(dt) {
     if (J.t >= 0.35) { J.phase = 'close'; J.t = 0; }
   } else if (J.phase === 'close') {
     car.setDoor(Math.max(0, 1 - J.t / 0.3));
-    if (J.t >= 0.3) { car.setDoor(0); car.jacked = false; G.jack = null; G.inputLocked = false; witnessCrime(1, 'roubo de carro', J.npc); }
+    if (J.t >= 0.3) { car.setDoor(0); car.jacked = false; G.jack = null; G.inputLocked = false; if (!J.noVictim) witnessCrime(1, 'roubo de carro', J.npc); }
   }
 }
 G.stealCar = stealCar;
@@ -1845,7 +1862,11 @@ function step(dt) {
   if (active && hit('KeyT') && !S.cut && !G.inputLocked) { G.phone.toggle(); if (G.phone.open) G.unlockPointer(); else G.relockPointer(); }
   if (active && G.phone.open && hit('Escape')) { G.phone.toggle(false); }
   if (active && !locked2 && hit('KeyC')) p.crouchToggle = !p.crouchToggle;
-  if (active && !locked2 && hit('KeyF')) playerPunch();
+  // F: perto de um carro entra/rouba (como o E); longe de carros dá soco. Botão esquerdo do mouse desarmado também dá soco
+  { const nearCarF = p.mode === 'foot' && !G.carsLocked && nearestCar();
+    G._fCar = false; if (active && !locked2 && hit('KeyF')) { if (nearCarF && !S.cut) G._fCar = true; else playerPunch(); }
+    if (active && !locked2 && !S.cut && p.mode === 'foot' && mouseFire && !mousePunchHeld && G.weapons && G.weapons.current === 'mao') { mousePunchHeld = true; playerPunch(); }
+    if (!mouseFire) mousePunchHeld = false; }
   punchCd -= dt; pulsoCd -= dt;
   updateEat(dt);
   updateDriverModels(dt); updateDoors(dt); updateJack(dt); updateHeist(dt); updateDealers(dt); updateEvents(dt); updateBoarding(dt); updateFlight(dt); updateEmergency(dt); updateStoreKeepers(dt); updateMallShoppers(); updateWrecks(dt); updatePets(dt); updateWesthaven(dt); updateBlackwoodTraffic(dt); updateStadium(dt); updateRealPeople(dt); if (G.praca) G.praca.update(dt, G); if (G.voice) G.voice.update(dt); if (G.weather && started) G.weather.update(dt); if (G.spawnMark) { G.spawnMark.t -= dt; if (G.spawnMark.t <= 0 || (G.car && Math.hypot(G.car.x - G.spawnMark.x, G.car.z - G.spawnMark.z) < 4)) G.spawnMark = null; }
@@ -1869,6 +1890,8 @@ function step(dt) {
     const nearHosp = lm.find((l) => l.kind === 'hospital' && Math.hypot(l.x - p.x, l.z - p.z) < 5);
     const nearDoor = !G.mission && (Math.hypot(H.door[0] - p.x, H.door[1] - p.z) < 1.8 || (H.bed && Math.hypot(H.bed[0] - p.x, H.bed[1] - p.z) < 2.0));
     const free = active && !locked2 && !S.cut; let stadiumMsg = null, pracaMsg = null;
+    // F com carro perto: entra/rouba mesmo que haja outra coisa para interagir (missão, pessoa, loja)
+    if (G._fCar && car && free && !G.jack && !G.storyPrompt) { G._fCar = false; const jk = car.driver === 'ai' && !car.T.police && !car.storyKey && !G.mission && (G.drivers.some((d) => d.car === car) || G.aiDrivers.some((d) => d.car === car)) && Math.abs(car.speed) < 12; if (jk) stealCar(car); else if (car.driver !== 'ai') enterCar(car); }
     if (G.jack) prompt = '';
     else if (G.storyPrompt) prompt = G.storyPrompt;
     else if (startM) { prompt = `[E] Iniciar missão: ${startM.title}`; if (free && G.consumeInteract()) runMission(startM, 0, false); }
@@ -1880,10 +1903,10 @@ function step(dt) {
     else if (nearestPet() && !car) { const a = nearestPet(); prompt = `[E] Fazer carinho no ${a.label} (${a.name})`; if (free && G.consumeInteract()) petAnimal(a); }
     else if (!G.mission && G.plane && !G.plane.crashed && G.plane.onGround && planeBoardSpot()) { const st = planeBoardSpot(); prompt = st.stairs ? '[E] Subir a escada e embarcar no avião' : '[E] Entrar no avião'; if (free && G.consumeInteract()) boardPlane(st); }
     else if (car) {
-      const jackable = car.driver === 'ai' && !car.T.police && !car.storyKey && !G.mission && G.drivers.some((d) => d.car === car);
+      const jackable = car.driver === 'ai' && !car.T.police && !car.storyKey && !G.mission && (G.drivers.some((d) => d.car === car) || G.aiDrivers.some((d) => d.car === car)) && Math.abs(car.speed) < 12;
       const word = car.T.moto ? 'na moto' : 'no carro';
-      prompt = jackable ? `[E] Roubar ${car.T.moto ? 'a moto' : 'o carro'}` : car.driver === 'ai' ? 'Ocupado' : `[E] Entrar ${word}${car === G.ethanCar ? ' (seu carro)' : ''}`;
-      if (free && G.consumeInteract()) { if (jackable) stealCar(car); else enterCar(car); }
+      prompt = jackable ? `[F] Roubar ${car.T.moto ? 'a moto' : 'o carro'}` : car.driver === 'ai' ? 'Ocupado' : `[F] Entrar ${word}${car === G.ethanCar ? ' (seu carro)' : ''}`;
+      if (free && (G._fCar || G.consumeInteract())) { G._fCar = false; if (jackable) stealCar(car); else enterCar(car); }
     }
     const input = active && !locked2 ? {
       x: (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0),

@@ -715,7 +715,7 @@ export class Vehicle {
     this.world = world;
     if (T.police) color = 0xf4f4f4;
     if (T.taxi) color = 0xe8c21a;
-    if (T.paint && !mods) color = T.paint; // modelo 3D: cor original (a oficina pode repintar)
+    if (T.paint && color == null) color = T.paint; // modelo 3D: cor original se nenhuma for pedida
     this.color = color;
     this.mods = { ...defaultMods(type, color), ...(mods || {}) };
     this.group = new THREE.Group();

@@ -90,34 +90,11 @@ export class Stadium {
     for (const m of [homeSeat, whiteSeat, awaySeat]) m.userData.castShadow = false;
     const tunnels = { n: [-30, 0, 30], s: [-30, 0, 30], e: [0], w: [0] };
     for (const side of ['n', 's', 'e', 'w']) this.stand(f, side, tunnels[side], side === 'e' ? awaySeat : null, homeSeat, whiteSeat);
-    // cobertura sobre os lados (balanço com treliças)
-    const roofM = paint(M.flat, 0xe8eaee);
-    for (const s of [-1, 1]) {
-      const zb = s * (ST.side0 + ST.depth + 0.5), zf = s * (ST.FW / 2 + 1);
-      const len = ST.FL + 14, d = Math.abs(zb - zf), ang = Math.atan2(1.2, d);
-      f.add(new THREE.BoxGeometry(len, 0.35, d + 1).rotateX(s * ang), roofM, 0, y + 16.4, (zb + zf) / 2);
-      for (let x = -len / 2 + 4; x <= len / 2 - 4; x += 12) {
-        f.box(white, x, y, zb + s * 0.8, 0.6, 17.2, 0.6, true);
-        f.add(new THREE.BoxGeometry(0.25, 0.25, d).rotateX(s * (ang - 0.06)), dark, x, y + 15.9, (zb + zf) / 2);
-      }
-    }
-    // fachada externa: muro com aletas, faixa azul, letreiro e portão principal (norte)
-    const facade = paint(M.flat, 0xe6e6e8), WX = ST.wallX, WZ = ST.wallZ, H = 18;
-    const gateW = 8;
-    for (const s of [-1, 1]) {
-      f.box(facade, s * WX, y, 0, 0.6, H, WZ * 2, true, 4);
-      if (s > 0) f.box(facade, 0, y, WZ, WX * 2, H, 0.6, true, 4);
-      else { const seg = WX - gateW / 2; f.box(facade, -WX + seg / 2, y, -WZ, seg, H, 0.6, true, 4); f.box(facade, WX - seg / 2, y, -WZ, seg, H, 0.6, true, 4); f.box(facade, 0, y + 6, -WZ, gateW, H - 6, 0.6, false, 4); }
-    }
-    for (let x = -WX + 4; x < WX; x += 6) for (const s of [-1, 1]) { if (s < 0 && Math.abs(x) < gateW / 2 + 1) continue; f.box(blue, x, y, s * (WZ + 0.45), 0.9, H - 2, 0.4, false); }
-    for (let z = -WZ + 4; z < WZ; z += 6) for (const s of [-1, 1]) f.box(blue, s * (WX + 0.45), y, z, 0.4, H - 2, 0.9, false);
-    for (const s of [-1, 1]) { f.box(blue, 0, y + H - 3, s * (WZ + 0.35), WX * 2 + 1, 1.2, 0.3, false); f.box(blue, s * (WX + 0.35), y + H - 3, 0, 0.3, 1.2, WZ * 2 + 1, false); }
-    f.box(signMat('ESTÁDIO WESTHAVEN', { bg: '#0e2a6a', fg: '#ffffff', glow: true, w: 1024, h: 128 }), 0, y + H - 8.5, -WZ - 0.7, 34, 3.6, 0.2, false, 34, 3.6);
-    f.box(signMat('WESTHAVEN FC', { bg: '#ffffff', fg: '#0e2a6a', glow: true, w: 512, h: 128 }), 0, y + 7, -WZ - 0.7, 10, 2.2, 0.2, false, 10, 2.2);
-    f.box(signMat('ESTÁDIO WESTHAVEN', { bg: '#0e2a6a', fg: '#ffffff', glow: true, w: 1024, h: 128 }), WX + 0.7, y + H - 8.5, 0, 0.2, 3.6, 34, false, 34, 3.6);
+    this.bowl(f, y); // fachada arredondada, cobertura em anel e letreiros
+    const WZ = 67.9, gateW = 8;
     // escudo do clube sobre o portão
-    f.add(new THREE.CylinderGeometry(2.2, 2.2, 0.3, 6).rotateX(Math.PI / 2), blue, 0, y + 12.3, -WZ - 0.75); f.add(new THREE.CylinderGeometry(1.7, 1.7, 0.32, 6).rotateX(Math.PI / 2), white, 0, y + 12.3, -WZ - 0.78);
-    f.add(new THREE.TorusGeometry(0.9, 0.18, 6, 24).rotateX(Math.PI / 2).rotateX(Math.PI / 2), blue, 0, y + 12.3, -WZ - 0.95);
+    f.add(new THREE.CylinderGeometry(2.2, 2.2, 0.3, 6).rotateX(Math.PI / 2), blue, -6.5, y + 9, -WZ - 0.75); f.add(new THREE.CylinderGeometry(1.7, 1.7, 0.32, 6).rotateX(Math.PI / 2), white, -6.5, y + 9, -WZ - 0.78);
+    f.add(new THREE.TorusGeometry(0.9, 0.18, 6, 24).rotateX(Math.PI / 2).rotateX(Math.PI / 2), blue, -6.5, y + 9, -WZ - 0.95);
     // marquise e postes de luz da entrada, bilheterias do lado de fora e área externa
     f.box(white, 0, y + 5, -WZ - 3, gateW + 6, 0.35, 6, false); for (const s of [-1, 1]) f.box(dark, s * (gateW / 2 + 2.6), y, -WZ - 5.5, 0.3, 5, 0.3, true);
     // refletores nos cantos
@@ -220,6 +197,50 @@ export class Stadium {
     const setor = { n: 'SETOR NORTE', s: 'SETOR SUL', e: 'SETOR VISITANTE', w: 'SETOR OESTE' }[side];
     for (const t of tunnelsAt) { const [tx, tz] = P(t, dBack + 0.3); f.box(signMat(setor, { bg: '#0e2a6a', fg: '#fff', w: 512, h: 96 }), tx, y + 3.6, tz, isSide ? 3.2 : 0.08, 0.6, isSide ? 0.08 : 3.2, false, 3.2, 0.6); }
     if (side === 's') this.spots.playerTunnel = f.pt(...P(0, r0 - 1)), this.spots.tunnelIn = f.pt(...P(0, dBack + 4));
+  }
+  // FACHADA EM FORMA DE "TIGELA" (super-elipse) + COBERTURA EM ANEL
+  // pódio de concreto, colunas brancas inclinadas, painéis de vidro azul com aletas, faixa de LED e anel de cobertura com treliças
+  bowl(f, y) {
+    const M = this.M, RX = 69, RZ = 67, EXP = 4, N = 96, H = 19, gateW = 8;
+    const P = (t, s2 = 1) => { const c = Math.cos(t), sn = Math.sin(t); return [Math.sign(c) * RX * s2 * Math.abs(c) ** (2 / EXP), Math.sign(sn) * RZ * s2 * Math.abs(sn) ** (2 / EXP)]; };
+    const white = paint(M.flat, 0xf0f2f4), podium = M.concrete, dark = M.metalDark;
+    const glass = new THREE.MeshPhongMaterial({ color: 0x2c5f9e, specular: 0x9ab8e0, shininess: 90, transparent: true, opacity: 0.82, envMap: M.water && M.water.envMap, combine: THREE.MixOperation, reflectivity: 0.35 }); glass.userData.castShadow = false;
+    const led = new THREE.MeshBasicMaterial({ color: 0x2a7aff }); led.userData.castShadow = false; this.ledMat = led;
+    const roofM = new THREE.MeshPhongMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.88, side: THREE.DoubleSide, shininess: 30 }); roofM.userData.castShadow = true;
+    const seg = (a, b, yy, h, th, mat, collide, inset = 0) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); const cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2; const ang = Math.atan2(dx, dz);
+      const nx = -cz, nz = cx, nl = Math.hypot(nx, nz) || 1; // (não usado: normal aproximada)
+      f.add(new THREE.BoxGeometry(th, h, L + 0.05), mat, cx, yy + h / 2, cz, ang); if (collide) { const [wx, wz] = f.pt(cx, cz); this.world.addCentered(wx, 0, wz, Math.abs(Math.sin(ang)) * L + th, yy + h, Math.abs(Math.cos(ang)) * L + th); } };
+    for (let i = 0; i < N; i++) {
+      const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2; const a = P(t0), b = P(t1); const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      const gate = mz < 0 && Math.abs(mx) < gateW / 2 + 1.2; // portão principal (norte)
+      if (!gate) seg(a, b, y, 4.2, 0.8, podium, true); // pódio
+      else seg(a, b, y + 6, 1.2, 0.8, podium, false);
+      seg(a, b, y + 4.2, H - 6.4, 0.12, glass, false); // pano de vidro
+      seg(P(t0, 1.012), P(t1, 1.012), y + H - 2.4, 1.1, 0.25, led, false); // faixa de LED
+      seg(a, b, y + H - 1.3, 1.3, 0.6, white, false); // coroamento
+      // colunas brancas a cada 2 segmentos, levemente inclinadas para fora
+      if (i % 2 === 0) { const [cx, cz] = P(t0, 1.03); const [ox, oz] = P(t0, 1.0); const ang = Math.atan2(cx - ox, cz - oz);
+        f.add(new THREE.BoxGeometry(0.7, H + 1.5, 0.7).rotateX(-0.12).rotateY(ang), white, cx, y + (H + 1.5) / 2, cz);
+        for (let k = 1; k < 4; k++) f.add(new THREE.BoxGeometry(0.06, H - 6.6, 0.25).rotateY(Math.atan2(b[0] - a[0], b[1] - a[1])), white, a[0] + (b[0] - a[0]) * k / 4, y + 4.2 + (H - 6.6) / 2, a[1] + (b[1] - a[1]) * k / 4); }
+    }
+    // cobertura em anel: membrana branca do topo da fachada até a frente das arquibancadas, com treliças radiais
+    const inner = (t) => { const c = Math.cos(t), sn = Math.sin(t); const ix = ST.FL / 2 + 1.5, iz = ST.FW / 2 + 1.5; return [Math.sign(c) * ix * Math.abs(c) ** (2 / 6), Math.sign(sn) * iz * Math.abs(sn) ** (2 / 6)]; };
+    const pos = [], idx = []; const NR = 96;
+    for (let i = 0; i <= NR; i++) { const t = (i / NR) * Math.PI * 2; const o = P(t, 0.995), n = inner(t); pos.push(o[0], y + H + 0.4, o[1], n[0], y + H - 1.8, n[1]); if (i < NR) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
+    f.add(rg, roofM, 0, 0, 0);
+    for (let i = 0; i < NR; i += 3) { const t = (i / NR) * Math.PI * 2; const o = P(t, 0.99), n = inner(t); const dx = n[0] - o[0], dz = n[1] - o[1], L = Math.hypot(dx, dz);
+      f.add(new THREE.BoxGeometry(0.22, 0.5, L).rotateX(Math.atan2(2.2, L)).rotateY(Math.atan2(dx, dz)), dark, (o[0] + n[0]) / 2, y + H - 0.9, (o[1] + n[1]) / 2); }
+    // borda interna da cobertura (viga de aço) com refletores
+    for (let i = 0; i < NR; i++) { const a = inner((i / NR) * Math.PI * 2), b = inner(((i + 1) / NR) * Math.PI * 2); const dx = b[0] - a[0], dz = b[1] - a[1];
+      f.add(new THREE.BoxGeometry(0.5, 0.5, Math.hypot(dx, dz) + 0.05).rotateY(Math.atan2(dx, dz)), dark, (a[0] + b[0]) / 2, y + H - 2.05, (a[1] + b[1]) / 2);
+      if (i % 6 === 0) f.add(new THREE.BoxGeometry(1.6, 0.3, 0.6).rotateY(Math.atan2(dx, dz)), M.lamp, a[0], y + H - 2.4, a[1]); }
+    // letreiros: grande na frente (norte) e nas laterais, sobre o vidro
+    const WZ = RZ + 0.9;
+    f.box(signMat('ESTÁDIO WESTHAVEN', { bg: '#0e2a6a', fg: '#ffffff', glow: true, w: 1024, h: 128 }), 0, y + 12.6, -WZ, 26, 2.8, 0.2, false, 26, 2.8);
+    f.box(signMat('WESTHAVEN FC', { bg: '#ffffff', fg: '#0e2a6a', glow: true, w: 512, h: 128 }), 6.5, y + 6.6, -WZ - 0.4, 7, 1.4, 0.2, false, 7, 1.4);
+    f.box(signMat('ESTÁDIO WESTHAVEN', { bg: '#0e2a6a', fg: '#ffffff', glow: true, w: 1024, h: 128 }), RX + 0.9, y + H - 7, 0, 0.2, 3.4, 30, false, 30, 3.4);
+    // fechamentos atrás das arquibancadas nas quinas (por dentro do vidro): mantém o interior escondido
   }
   // saguão (entre o muro norte e a arquibancada norte): bilheteria, catracas e sala de troféus
   lobby(f, y) {
