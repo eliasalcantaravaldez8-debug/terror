@@ -2,7 +2,7 @@
 
 Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `node build.mjs`).
 
-**Situação:** 0 de 123 falas têm áudio gravado. Nenhuma voz é sintetizada: fala sem arquivo aparece só com legenda.
+**Situação:** 0 de 125 falas têm áudio gravado. Nenhuma voz é sintetizada: fala sem arquivo aparece só com legenda.
 
 ## Como entregar os áudios
 
@@ -32,6 +32,7 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 | Joe | 1 | 0 |
 | Jogador de basquete | 4 | 0 |
 | Lucas | 2 | 0 |
+| Motociclista | 2 | 0 |
 | Motorista | 4 | 0 |
 | Número privado | 3 | 0 |
 | Padre Anselmo | 3 | 0 |
@@ -52,15 +53,15 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f090c1d64.ogg` | Que horas é o intervalo? | pergunta | NPC (conversa ao apertar E) — city.js:1678 | **falta** |
-| `f2f9cd179.ogg` | Psiu, a professora tá olhando. | neutro | NPC (conversa ao apertar E) — city.js:1678 | **falta** |
+| `f090c1d64.ogg` | Que horas é o intervalo? | pergunta | NPC (conversa ao apertar E) — city.js:1718 | **falta** |
+| `f2f9cd179.ogg` | Psiu, a professora tá olhando. | neutro | NPC (conversa ao apertar E) — city.js:1718 | **falta** |
 
 ## Bilheteria do Estádio
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f92f0a810.ogg` | Ingresso para o jogo de hoje: R$ 200. | neutro | NPC (conversa ao apertar E) — main.js:1302 | **falta** |
-| `fc6b9b0ac.ogg` | Os portões abrem uma hora antes da partida. | neutro | NPC (conversa ao apertar E) — main.js:1302 | **falta** |
+| `f92f0a810.ogg` | Ingresso para o jogo de hoje: R$ 200. | neutro | NPC (conversa ao apertar E) — main.js:1337 | **falta** |
+| `fc6b9b0ac.ogg` | Os portões abrem uma hora antes da partida. | neutro | NPC (conversa ao apertar E) — main.js:1337 | **falta** |
 
 ## Blake Morrison
 
@@ -106,8 +107,8 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f59df2893.ogg` | Bem-vindo ao Hospital Los Valles. | neutro | NPC (conversa ao apertar E) — main.js:174 | **falta** |
-| `f917424a4.ogg` | Atendimento médico custa R$ 150. | neutro | NPC (conversa ao apertar E) — main.js:174 | **falta** |
+| `f59df2893.ogg` | Bem-vindo ao Hospital Los Valles. | neutro | NPC (conversa ao apertar E) — main.js:178 | **falta** |
+| `f917424a4.ogg` | Atendimento médico custa R$ 150. | neutro | NPC (conversa ao apertar E) — main.js:178 | **falta** |
 
 ## Ethan
 
@@ -153,7 +154,7 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f3ebe3ec3.ogg` | Shh... estamos na igreja. | hesitante / pensativo | NPC (conversa ao apertar E) — city.js:1595 | **falta** |
+| `f3ebe3ec3.ogg` | Shh... estamos na igreja. | hesitante / pensativo | NPC (conversa ao apertar E) — city.js:1635 | **falta** |
 
 ## Joe
 
@@ -177,13 +178,20 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 | `f1c7a9da0.ogg` | Ethan Cross?! Que porra você está fazendo aqui?! | exaltado / surpreso | A Mansão — missions_ethan.js:503 | **falta** |
 | `f3667d025.ogg` | Eu... eu... eu não sei de nada, o que você quer de mim? | hesitante, pergunta | O Galpão — missions_ethan.js:587 | **falta** |
 
+## Motociclista
+
+| Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
+|---|---|---|---|---|
+| `ff5a9e888.ogg` | Ai... minha moto! | enfático | NPC (conversa ao apertar E) — main.js:671 | **falta** |
+| `f76453c8f.ogg` | Você viu isso?! | exaltado / surpreso | NPC (conversa ao apertar E) — main.js:671 | **falta** |
+
 ## Motorista
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `fb9ec9289.ogg` | Socorro! Roubaram meu carro! | enfático | NPC (conversa ao apertar E) — main.js:1048 | **falta** |
-| `f2e5bc33d.ogg` | Ladrão! | enfático | NPC (conversa ao apertar E) — main.js:1048 | **falta** |
-| `f4ea31cca.ogg` | Meu carro! | enfático | NPC (conversa ao apertar E) — main.js:941 | **falta** |
+| `fb9ec9289.ogg` | Socorro! Roubaram meu carro! | enfático | NPC (conversa ao apertar E) — main.js:1075 | **falta** |
+| `f2e5bc33d.ogg` | Ladrão! | enfático | NPC (conversa ao apertar E) — main.js:1075 | **falta** |
+| `f4ea31cca.ogg` | Meu carro! | enfático | NPC (conversa ao apertar E) — main.js:967 | **falta** |
 | `fd6543cbb.ogg` | Cole me mandou te buscar. | neutro | Sete Anos Depois — missions_ethan.js:173 | **falta** |
 
 ## Número privado
@@ -198,28 +206,28 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `fd51ba5aa.ogg` | Que a paz esteja com você, meu filho. | neutro | NPC (conversa ao apertar E) — city.js:1594 | **falta** |
-| `f10de7a46.ogg` | A missa é às sete da noite. Todos são bem-vindos. | neutro | NPC (conversa ao apertar E) — city.js:1594 | **falta** |
-| `fa3eba2ce.ogg` | Se precisar conversar, o confessionário fica ali no fundo. | neutro | NPC (conversa ao apertar E) — city.js:1594 | **falta** |
+| `fd51ba5aa.ogg` | Que a paz esteja com você, meu filho. | neutro | NPC (conversa ao apertar E) — city.js:1634 | **falta** |
+| `f10de7a46.ogg` | A missa é às sete da noite. Todos são bem-vindos. | neutro | NPC (conversa ao apertar E) — city.js:1634 | **falta** |
+| `fa3eba2ce.ogg` | Se precisar conversar, o confessionário fica ali no fundo. | neutro | NPC (conversa ao apertar E) — city.js:1634 | **falta** |
 
 ## Pedestre (voz genérica)
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f5b2122e6.ogg` | Boa noite. | neutro | fala aleatória ao conversar — characters.js:60 | **falta** |
-| `f5e20c411.ogg` | Com licença. | neutro | fala aleatória ao conversar — characters.js:60 | **falta** |
-| `f9c531983.ogg` | Hm? | pergunta | fala aleatória ao conversar — characters.js:60 | **falta** |
-| `f6ae9de10.ogg` | Não tenho tempo agora. | neutro | fala aleatória ao conversar — characters.js:60 | **falta** |
-| `f6f3d6b99.ogg` | Cuidado por onde anda. | neutro | fala aleatória ao conversar — characters.js:60 | **falta** |
-| `fa30c1205.ogg` | Dizem que algo estranho acontece na praça à noite... | hesitante / pensativo | fala aleatória ao conversar — characters.js:60 | **falta** |
+| `f5b2122e6.ogg` | Boa noite. | neutro | fala aleatória ao conversar — characters.js:82 | **falta** |
+| `f5e20c411.ogg` | Com licença. | neutro | fala aleatória ao conversar — characters.js:82 | **falta** |
+| `f9c531983.ogg` | Hm? | pergunta | fala aleatória ao conversar — characters.js:82 | **falta** |
+| `f6ae9de10.ogg` | Não tenho tempo agora. | neutro | fala aleatória ao conversar — characters.js:82 | **falta** |
+| `f6f3d6b99.ogg` | Cuidado por onde anda. | neutro | fala aleatória ao conversar — characters.js:82 | **falta** |
+| `fa30c1205.ogg` | Dizem que algo estranho acontece na praça à noite... | hesitante / pensativo | fala aleatória ao conversar — characters.js:82 | **falta** |
 
 ## Policial (voz genérica)
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f8f16e85a.ogg` | Circulando, cidadão. | neutro | fala aleatória ao conversar — characters.js:61 | **falta** |
-| `fec433914.ogg` | Tudo certo por aqui? | pergunta | fala aleatória ao conversar — characters.js:61 | **falta** |
-| `fcf39b016.ogg` | Não vá dirigir em alta velocidade, hein. | neutro | fala aleatória ao conversar — characters.js:61 | **falta** |
+| `f8f16e85a.ogg` | Circulando, cidadão. | neutro | fala aleatória ao conversar — characters.js:83 | **falta** |
+| `fec433914.ogg` | Tudo certo por aqui? | pergunta | fala aleatória ao conversar — characters.js:83 | **falta** |
+| `fcf39b016.ogg` | Não vá dirigir em alta velocidade, hein. | neutro | fala aleatória ao conversar — characters.js:83 | **falta** |
 
 ## Policial de plantão
 
@@ -227,34 +235,34 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 |---|---|---|---|---|
 | `ffea82d1e.ogg` | Delegacia de Blackwood. Em que posso ajudar? | pergunta | NPC (conversa ao apertar E) — blackwood.js:156 | **falta** |
 | `fb415cd94.ogg` | Boletim de ocorrência é ali no balcão. | neutro | NPC (conversa ao apertar E) — blackwood.js:156 | **falta** |
-| `fb22edcc5.ogg` | Delegacia de Los Valles. Em que posso ajudar? | pergunta | NPC (conversa ao apertar E) — main.js:175 | **falta** |
-| `f523a7b0e.ogg` | Se for fazer boletim, pegue uma senha. | neutro | NPC (conversa ao apertar E) — main.js:175 | **falta** |
+| `fb22edcc5.ogg` | Delegacia de Los Valles. Em que posso ajudar? | pergunta | NPC (conversa ao apertar E) — main.js:179 | **falta** |
+| `f523a7b0e.ogg` | Se for fazer boletim, pegue uma senha. | neutro | NPC (conversa ao apertar E) — main.js:179 | **falta** |
 
 ## Preso (voz genérica)
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f87416b93.ogg` | Ei, você aí! Me tira daqui! | enfático | fala aleatória ao conversar — main.js:179 | **falta** |
-| `f399a9ab7.ogg` | Sete anos... e ainda contando. | hesitante / pensativo | fala aleatória ao conversar — main.js:179 | **falta** |
-| `f310b212d.ogg` | Não olha pra mim. | neutro | fala aleatória ao conversar — main.js:179 | **falta** |
-| `f0a2feffb.ogg` | Aqui dentro o tempo não passa. | neutro | fala aleatória ao conversar — main.js:179 | **falta** |
-| `f35726f39.ogg` | Tem cigarro? | pergunta | fala aleatória ao conversar — main.js:179 | **falta** |
-| `fe6208c95.ogg` | Eu sou inocente, juro. | neutro | fala aleatória ao conversar — main.js:179 | **falta** |
+| `f87416b93.ogg` | Ei, você aí! Me tira daqui! | enfático | fala aleatória ao conversar — main.js:183 | **falta** |
+| `f399a9ab7.ogg` | Sete anos... e ainda contando. | hesitante / pensativo | fala aleatória ao conversar — main.js:183 | **falta** |
+| `f310b212d.ogg` | Não olha pra mim. | neutro | fala aleatória ao conversar — main.js:183 | **falta** |
+| `f0a2feffb.ogg` | Aqui dentro o tempo não passa. | neutro | fala aleatória ao conversar — main.js:183 | **falta** |
+| `f35726f39.ogg` | Tem cigarro? | pergunta | fala aleatória ao conversar — main.js:183 | **falta** |
+| `fe6208c95.ogg` | Eu sou inocente, juro. | neutro | fala aleatória ao conversar — main.js:183 | **falta** |
 
 ## Professor(a)
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f75562c9a.ogg` | Silêncio, turma! Página 42. | enfático | NPC (conversa ao apertar E) — city.js:1677 | **falta** |
-| `fccdc80bd.ogg` | Se veio buscar alguém, a secretaria fica no corredor. | neutro | NPC (conversa ao apertar E) — city.js:1677 | **falta** |
-| `f0e3be180.ogg` | Amanhã tem prova, hein! | enfático | NPC (conversa ao apertar E) — city.js:1677 | **falta** |
+| `f75562c9a.ogg` | Silêncio, turma! Página 42. | enfático | NPC (conversa ao apertar E) — city.js:1717 | **falta** |
+| `fccdc80bd.ogg` | Se veio buscar alguém, a secretaria fica no corredor. | neutro | NPC (conversa ao apertar E) — city.js:1717 | **falta** |
+| `f0e3be180.ogg` | Amanhã tem prova, hein! | enfático | NPC (conversa ao apertar E) — city.js:1717 | **falta** |
 
 ## Ryan
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f2ebddd44.ogg` | Quando estiver pronto, a gente continua. | neutro | NPC (conversa ao apertar E) — main.js:523 | **falta** |
-| `fb35bfaf3.ogg` | Cuidado lá fora, Ethan. | neutro | NPC (conversa ao apertar E) — main.js:523 | **falta** |
+| `f2ebddd44.ogg` | Quando estiver pronto, a gente continua. | neutro | NPC (conversa ao apertar E) — main.js:527 | **falta** |
+| `fb35bfaf3.ogg` | Cuidado lá fora, Ethan. | neutro | NPC (conversa ao apertar E) — main.js:527 | **falta** |
 | `ff1b8f3df.ogg` | Ethan. Sete anos... | hesitante / pensativo | Sete Anos Depois — missions_ethan.js:190 | **falta** |
 | `fbecde2a3.ogg` | O nosso antigo esconderijo já era. O grupo rival destruiu tudo. | neutro | Sete Anos Depois — missions_ethan.js:191 | **falta** |
 | `f774eee94.ogg` | Pelo que eu sei, só sobramos nós dois. | neutro | Sete Anos Depois — missions_ethan.js:192 | **falta** |
@@ -278,7 +286,7 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f955e6e8e.ogg` | Bom dia. Fila à esquerda, por favor. | neutro | NPC (conversa ao apertar E) — main.js:197 | **falta** |
+| `f955e6e8e.ogg` | Bom dia. Fila à esquerda, por favor. | neutro | NPC (conversa ao apertar E) — main.js:201 | **falta** |
 
 ## Torcedor
 
@@ -290,10 +298,10 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f82a797d6.ogg` | Psiu... tá procurando o quê? | hesitante, pergunta | NPC (conversa ao apertar E) — main.js:193 | **falta** |
-| `fec5b0b1d.ogg` | Aqui é ponto, parceiro. Se não vai comprar, vaza. | neutro | NPC (conversa ao apertar E) — main.js:193 | **falta** |
-| `f8e29f004.ogg` | Tá com cara de polícia, hein. | neutro | NPC (conversa ao apertar E) — main.js:193 | **falta** |
-| `f0550fcc9.ogg` | Fala baixo. Tem olho em todo canto. | neutro | NPC (conversa ao apertar E) — main.js:193 | **falta** |
+| `f82a797d6.ogg` | Psiu... tá procurando o quê? | hesitante, pergunta | NPC (conversa ao apertar E) — main.js:197 | **falta** |
+| `fec5b0b1d.ogg` | Aqui é ponto, parceiro. Se não vai comprar, vaza. | neutro | NPC (conversa ao apertar E) — main.js:197 | **falta** |
+| `f8e29f004.ogg` | Tá com cara de polícia, hein. | neutro | NPC (conversa ao apertar E) — main.js:197 | **falta** |
+| `f0550fcc9.ogg` | Fala baixo. Tem olho em todo canto. | neutro | NPC (conversa ao apertar E) — main.js:197 | **falta** |
 
 ## V
 
@@ -312,6 +320,6 @@ Gerado automaticamente a partir do código do jogo (`node tools/vozes.mjs` ou `n
 
 | Arquivo | Fala | Tom sugerido | Onde / contexto | Status |
 |---|---|---|---|---|
-| `f9a38d525.ogg` | Circulando, circulando. | neutro | NPC (conversa ao apertar E) — main.js:194 | **falta** |
-| `f57b8cb0c.ogg` | Não vi nada, não sei de nada. | neutro | NPC (conversa ao apertar E) — main.js:194 | **falta** |
-| `f151a860a.ogg` | Olha a viatura, hein... | hesitante / pensativo | NPC (conversa ao apertar E) — main.js:194 | **falta** |
+| `f9a38d525.ogg` | Circulando, circulando. | neutro | NPC (conversa ao apertar E) — main.js:198 | **falta** |
+| `f57b8cb0c.ogg` | Não vi nada, não sei de nada. | neutro | NPC (conversa ao apertar E) — main.js:198 | **falta** |
+| `f151a860a.ogg` | Olha a viatura, hein... | hesitante / pensativo | NPC (conversa ao apertar E) — main.js:198 | **falta** |

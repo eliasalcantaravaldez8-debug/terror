@@ -1,4 +1,4 @@
-# Entre Sombras — Beta 0.5 (texto pronto para a página do jogo)
+# Entre Sombras — Beta 0.6 (texto pronto para a página do jogo)
 
 ## Arquivo para enviar
 - **`EntreSombras-Beta-0.5-web.zip`**: versão para jogar no navegador (itch.io, Game Jolt, Newgrounds etc.). O `index.html` está na raiz do ZIP, como esses sites exigem.
@@ -16,7 +16,7 @@
 
 ## Descrição (copiar e colar)
 
-**ENTRE SOMBRAS — Beta 0.5**
+**ENTRE SOMBRAS — Beta 0.6**
 
 Depois de sete anos preso, Ethan Cross sai da penitenciária de Los Valles com uma única pergunta: quem traiu o grupo? Ao lado de Ryan, ele segue os nomes de um livro e descobre que o passado está mais perto do que imaginava.
 
@@ -27,6 +27,8 @@ Jogo de mundo aberto em terceira pessoa que roda **direto no navegador**, sem in
 - Três cidades: Los Valles, Blackwood e Westhaven, com uma ponte gigante entre elas
 - Carros e motos dirigíveis (incluindo o Supercarro Áureo GT, um modelo 3D realista), roubo de carros, oficina de customização e polícia com estrelas de procurado
 - Lojas, comida, roupas, barbearia, banco que dá para assaltar e casas e prédios com interior
+- Elevador nos prédios para subir a qualquer andar ou ao terraço, e uma prainha com coqueiros, quiosques e guarda-sóis
+- Pedestres com estilos de roupa diferentes, mais trânsito e semáforos funcionando
 - Estádio com partidas de futebol simuladas, praça com basquete jogável, aeroporto com avião pilotável e prisão
 - Ciclo de dia e noite, chuva, cachorros e gatos, eventos aleatórios e corridas de rua
 
@@ -35,8 +37,8 @@ Jogo de mundo aberto em terceira pessoa que roda **direto no navegador**, sem in
 
 **Controles no computador**
 - `W A S D` mover · `Shift` correr · `Espaço` pular / freio de mão
-- `Mouse` câmera · `Roda` distância da câmera · `E` interagir / entrar no carro
-- `F` golpear · `C` agachar · `T` celular (mapa, códigos) · `N` avançar o horário
+- `Mouse` câmera · `Roda` distância da câmera · `E` interagir (falar, comprar, elevador)
+- `F` entrar no carro ou roubar · `Clique esquerdo` soco (desarmado) ou tiro · `C` agachar · `T` celular (mapa, códigos) · `N` avançar o horário
 - `Esc` opções, salvar e carregar · `H` ajuda
 
 **Requisitos**
@@ -53,6 +55,7 @@ Pode ter bugs. Conta o que você encontrou nos comentários: em qual missão foi
 
 **Problemas conhecidos**
 - Os personagens ainda não têm vozes: os diálogos são só legendas por enquanto.
+- Os andares do elevador são montados na hora e são parecidos entre si (escritório ou apartamento).
 - O primeiro carregamento gera as cidades e pode levar alguns segundos.
 - Em PCs mais fracos, a chuva pode deixar o jogo mais lento. Use o código `SOL` no celular para o tempo abrir.
 

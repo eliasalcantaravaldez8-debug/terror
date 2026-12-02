@@ -30,8 +30,9 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 | Pular | Espaço |
 | Girar a câmera | Mouse |
 | Aproximar/afastar a câmera | Roda do mouse |
-| Entrar/sair do carro, roubar carro, falar, comprar, interagir | E |
-| Golpear / nocautear por trás (em silêncio) | F |
+| Falar, comprar, elevador, interagir, sair do carro | E |
+| **Entrar no carro / roubar carro** (com animação) | **F** perto do carro |
+| Soco / nocautear por trás (em silêncio) | **botão esquerdo do mouse** (desarmado) ou F longe de carros |
 | Agachar (furtividade) | C |
 | Celular (mapa, mensagens, banco, VIBE...) | T |
 | Pulso Eletrônico (Ryan) | Q |
@@ -59,6 +60,16 @@ Missões com marcador azul começam quando você chega nele e aperta **E**. Miss
 - **Personagens**: Ethan, Ryan Cole, Delegado Morales, pedestres (roupas, cabelos e tons de pele variados), funcionários das lojas e policiais. Os pedestres saem da frente dos carros.
 - **História inicial**: fale com Ryan Cole → vá até a delegacia → fale com o delegado. As falas ficam em `src/characters.js` e são fáceis de editar.
 - **Minimapa** que gira com a câmera e mostra o objetivo (amarelo) e o seu carro (azul).
+
+## Atualização: elevador, prainha, prédios variados e mais trânsito (Beta 0.6)
+- **Elevador nos prédios**: chegue na porta de aço no térreo e aperte `E`. Dá para escolher o térreo, qualquer andar (1º, 2º, 3º...) ou o terraço. O andar é de verdade, na altura certa do prédio: escritórios com mesas e computadores, ou apartamentos com sofá, TV e cama, e pelas janelas você vê a cidade lá de cima.
+- **Prédios variados**: cada prédio tem a própria cor de fachada e um estilo (faixas entre andares, pilastras, varandas de vidro, coroamento colorido, marquise), nas três cidades.
+- **Prainha da Baía** (margem leste da baía, entre Los Valles e a ponte; aparece no mapa): areia, coqueiros, quiosques (água de coco, pastel, açaí e picolé com `E`), guarda-sóis listrados, cangas, cadeiras de praia, posto de salva-vidas, boias e água rasa para molhar os pés. Tem banhistas tomando sol nas cangas, gente caminhando e clientes nos quiosques.
+- **Pedestres com estilo**: roupa social, esporte (regata, bermuda, tênis), praia (óculos escuros, bermuda colorida), urbano (moletom, boné ou gorro), estudante (mochila), idoso e trabalhador (colete com faixa refletiva).
+- **Mais trânsito** em todas as qualidades e **semáforos funcionando em Westhaven**: os carros param no vermelho e no amarelo. Motos também circulam no trânsito.
+- **Moto**: numa batida forte o piloto (você ou a IA) voa da moto e a moto cai de lado.
+- **Soco**: mira assistida (o personagem vira para o inimigo mais perto) e no prólogo os policiais da batida tiram menos vida.
+- **Correção do céu**: em lugares altos (telhado, terraço) aparecia uma área preta no céu; agora o céu acompanha a câmera.
 
 ## Atualização: pessoas realistas com vida (Beta 0.5)
 

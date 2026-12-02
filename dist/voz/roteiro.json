@@ -7,7 +7,7 @@
   "tom": "pergunta",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1678"
+   "city.js:1718"
   ],
   "telefone": false,
   "gravado": false
@@ -20,7 +20,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1678"
+   "city.js:1718"
   ],
   "telefone": false,
   "gravado": false
@@ -33,7 +33,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:1302"
+   "main.js:1337"
   ],
   "telefone": false,
   "gravado": false
@@ -46,7 +46,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:1302"
+   "main.js:1337"
   ],
   "telefone": false,
   "gravado": false
@@ -254,7 +254,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:174"
+   "main.js:178"
   ],
   "telefone": false,
   "gravado": false
@@ -267,7 +267,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:174"
+   "main.js:178"
   ],
   "telefone": false,
   "gravado": false
@@ -670,7 +670,7 @@
   "tom": "hesitante / pensativo",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1595"
+   "city.js:1635"
   ],
   "telefone": false,
   "gravado": false
@@ -767,6 +767,32 @@
   "gravado": false
  },
  {
+  "id": "ff5a9e888",
+  "arquivo": "ff5a9e888.ogg",
+  "personagem": "Motociclista",
+  "fala": "Ai... minha moto!",
+  "tom": "enfático",
+  "contexto": "NPC (conversa ao apertar E)",
+  "onde": [
+   "main.js:671"
+  ],
+  "telefone": false,
+  "gravado": false
+ },
+ {
+  "id": "f76453c8f",
+  "arquivo": "f76453c8f.ogg",
+  "personagem": "Motociclista",
+  "fala": "Você viu isso?!",
+  "tom": "exaltado / surpreso",
+  "contexto": "NPC (conversa ao apertar E)",
+  "onde": [
+   "main.js:671"
+  ],
+  "telefone": false,
+  "gravado": false
+ },
+ {
   "id": "fb9ec9289",
   "arquivo": "fb9ec9289.ogg",
   "personagem": "Motorista",
@@ -774,7 +800,7 @@
   "tom": "enfático",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:1048"
+   "main.js:1075"
   ],
   "telefone": false,
   "gravado": false
@@ -787,7 +813,7 @@
   "tom": "enfático",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:1048"
+   "main.js:1075"
   ],
   "telefone": false,
   "gravado": false
@@ -800,7 +826,7 @@
   "tom": "enfático",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:941"
+   "main.js:967"
   ],
   "telefone": false,
   "gravado": false
@@ -865,7 +891,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1594"
+   "city.js:1634"
   ],
   "telefone": false,
   "gravado": false
@@ -878,7 +904,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1594"
+   "city.js:1634"
   ],
   "telefone": false,
   "gravado": false
@@ -891,7 +917,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1594"
+   "city.js:1634"
   ],
   "telefone": false,
   "gravado": false
@@ -904,7 +930,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -917,7 +943,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -930,7 +956,7 @@
   "tom": "pergunta",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -943,7 +969,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -956,7 +982,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -969,7 +995,7 @@
   "tom": "hesitante / pensativo",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:60"
+   "characters.js:82"
   ],
   "telefone": false,
   "gravado": false
@@ -982,7 +1008,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:61"
+   "characters.js:83"
   ],
   "telefone": false,
   "gravado": false
@@ -995,7 +1021,7 @@
   "tom": "pergunta",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:61"
+   "characters.js:83"
   ],
   "telefone": false,
   "gravado": false
@@ -1008,7 +1034,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "characters.js:61"
+   "characters.js:83"
   ],
   "telefone": false,
   "gravado": false
@@ -1047,7 +1073,7 @@
   "tom": "pergunta",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:175"
+   "main.js:179"
   ],
   "telefone": false,
   "gravado": false
@@ -1060,7 +1086,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:175"
+   "main.js:179"
   ],
   "telefone": false,
   "gravado": false
@@ -1073,7 +1099,7 @@
   "tom": "enfático",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1086,7 +1112,7 @@
   "tom": "hesitante / pensativo",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1099,7 +1125,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1112,7 +1138,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1125,7 +1151,7 @@
   "tom": "pergunta",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1138,7 +1164,7 @@
   "tom": "neutro",
   "contexto": "fala aleatória ao conversar",
   "onde": [
-   "main.js:179"
+   "main.js:183"
   ],
   "telefone": false,
   "gravado": false
@@ -1151,7 +1177,7 @@
   "tom": "enfático",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1677"
+   "city.js:1717"
   ],
   "telefone": false,
   "gravado": false
@@ -1164,7 +1190,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1677"
+   "city.js:1717"
   ],
   "telefone": false,
   "gravado": false
@@ -1177,7 +1203,7 @@
   "tom": "enfático",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "city.js:1677"
+   "city.js:1717"
   ],
   "telefone": false,
   "gravado": false
@@ -1190,7 +1216,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:523"
+   "main.js:527"
   ],
   "telefone": false,
   "gravado": false
@@ -1203,7 +1229,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:523"
+   "main.js:527"
   ],
   "telefone": false,
   "gravado": false
@@ -1450,7 +1476,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:197"
+   "main.js:201"
   ],
   "telefone": false,
   "gravado": false
@@ -1476,7 +1502,7 @@
   "tom": "hesitante, pergunta",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:193"
+   "main.js:197"
   ],
   "telefone": false,
   "gravado": false
@@ -1489,7 +1515,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:193"
+   "main.js:197"
   ],
   "telefone": false,
   "gravado": false
@@ -1502,7 +1528,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:193"
+   "main.js:197"
   ],
   "telefone": false,
   "gravado": false
@@ -1515,7 +1541,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:193"
+   "main.js:197"
   ],
   "telefone": false,
   "gravado": false
@@ -1567,7 +1593,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:194"
+   "main.js:198"
   ],
   "telefone": false,
   "gravado": false
@@ -1580,7 +1606,7 @@
   "tom": "neutro",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:194"
+   "main.js:198"
   ],
   "telefone": false,
   "gravado": false
@@ -1593,7 +1619,7 @@
   "tom": "hesitante / pensativo",
   "contexto": "NPC (conversa ao apertar E)",
   "onde": [
-   "main.js:194"
+   "main.js:198"
   ],
   "telefone": false,
   "gravado": false
