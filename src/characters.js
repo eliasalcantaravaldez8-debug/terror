@@ -31,10 +31,13 @@ const HAIRS = [0x1a1410, 0x2b1d14, 0x4a3020, 0x7a5a30, 0xb08850, 0x606060, 0x1a1
 const SHIRTS = [0xb83a3a, 0x3a6ab8, 0x3a8a5a, 0xe0e0e0, 0x2a2a2a, 0xd8a030, 0x7a4aa0, 0x4a8a9a, 0xc06a8a, 0x8a6a4a];
 const PANTS = [0x2c3e50, 0x1c1c1c, 0x4a4030, 0x3a4a6a, 0x5a5a5a, 0x6a5040, 0x2a3a2a];
 
-export function randomPedestrian() {
+// estilos de roupa: cada pedestre sorteia um, assim a rua tem gente de terno, de academia, de praia, skatista etc.
+const STYLES = ['casual', 'casual', 'casual', 'social', 'esporte', 'praia', 'urbano', 'urbano', 'estudante', 'idoso', 'trabalhador'];
+const BRIGHT = [0xe8452c, 0x2c8ae8, 0x2cc86a, 0xf0c020, 0xe85ab0, 0x1ac0c0, 0xff8a1a, 0x8a4ae8, 0xf2f2f2, 0x161616];
+export function randomPedestrian(style = pick(STYLES)) {
   const female = rand() < 0.5;
   const skirt = female && rand() < 0.4 ? pick(['short', 'long']) : null;
-  return {
+  const L = {
     female, skirt, skirtColor: pick([0x2a2a3a, 0x8a2a3a, 0x3a5a8a, 0x1a1a1a, 0x6a4a7a, 0xc8a070]), lips: pick([0xa83a4a, 0x8a3a3a, 0xc85a6a, 0x9a4a40]), earrings: female && rand() < 0.5,
     eyes: pick([0x4a3020, 0x2a1a10, 0x3a6a8a, 0x4a6a3a, 0x6a4a2a]),
     skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS), pants: pick(PANTS), shoes: pick([0x1a1a1a, 0x4a3020, 0xe0e0e0, 0x3a3a5a]),
@@ -42,7 +45,26 @@ export function randomPedestrian() {
     hairStyle: female ? pick(['long', 'bun', 'long', 'ponytail', 'bob']) : pick(['short', 'short', 'bald']),
     beard: !female && rand() < 0.25, hat: rand() < 0.1 ? 'cap' : null, hatColor: pick([0xaa2222, 0x2244aa, 0x222222]),
     height: female ? rr(0.92, 0.99) : rr(0.97, 1.06), build: female ? rr(0.88, 0.95) : rr(0.95, 1.12), longSleeve: rand() < 0.4,
+    glasses: rand() < 0.12 ? pick([0x111111, 0x1a1a1a, 0x3a2a1a]) : null, style,
   };
+  if (style === 'social') { // terno, camisa clara e às vezes gravata
+    Object.assign(L, { jacket: pick([0x1a1a22, 0x2a2a34, 0x3a3a40, 0x2a2018]), shirt: pick([0xf2f2f2, 0xd8e4f0, 0xf0e8d8]), pants: pick([0x1a1a22, 0x2a2a34]), shoes: pick([0x111111, 0x3a2414]), longSleeve: true, hat: null, tie: !female && rand() < 0.7 ? pick([0x6a1a1a, 0x1a2a5a, 0x222222]) : null, skirt: female && rand() < 0.5 ? 'short' : null });
+    L.skirtColor = L.pants;
+  } else if (style === 'esporte') { // academia/corrida: regata, bermuda, tênis
+    Object.assign(L, { shirt: pick(BRIGHT), tank: rand() < 0.6, shorts: true, skirt: null, jacket: null, longSleeve: false, pants: pick([0x161616, 0x2a2a3a, 0x3a3a3a]), shoes: pick([0xf2f2f2, 0xe8452c, 0x2c8ae8, 0x161616]), socks: 0xf2f2f2, hat: rand() < 0.3 ? 'cap' : null, hatColor: pick(BRIGHT), hairStyle: female ? 'ponytail' : L.hairStyle });
+  } else if (style === 'praia') { // camiseta solta, bermuda colorida, chinelo e óculos escuros
+    Object.assign(L, { shirt: pick([0xf2f2f2, 0x7ad0e8, 0xf0d070, 0xe88a6a, 0x9ae07a]), tank: rand() < 0.5, shorts: true, skirt: null, jacket: null, longSleeve: false, pants: pick([0x2c8ae8, 0xe85a2c, 0x2cc8a0, 0xf0c020, 0xc8b08a]), shoes: pick([0x2a2a2a, 0x1a6ac8, 0xe8e0c8]), glasses: 0x0a0a0a, hat: rand() < 0.25 ? 'cap' : null, hatColor: 0xf2f2f2 });
+  } else if (style === 'urbano') { // streetwear: moletom, boné ou gorro, tênis chamativo
+    Object.assign(L, { shirt: pick([0x161616, 0xf2f2f2, 0x8a1a1a, 0x2a3a2a, 0x5a5a5a]), stripe: rand() < 0.5 ? pick(BRIGHT) : null, jacket: rand() < 0.35 ? pick([0x161616, 0x3a4a2a, 0x8a1a1a]) : null, longSleeve: true, pants: pick([0x161616, 0x2c3e50, 0x4a4a4a, 0x3a4a2a]), shoes: pick([0xf2f2f2, 0xe8452c, 0x161616, 0xf0c020]), hat: pick(['cap', 'beanie', null]), hatColor: pick([0x161616, 0xf2f2f2, 0x8a1a1a, 0x2244aa]), skirt: null });
+  } else if (style === 'estudante') { // mochila nas costas
+    Object.assign(L, { backpack: pick([0x1a1a1a, 0x2a4a8a, 0x8a1a2a, 0x2a6a3a, 0xc8801a]), shirt: pick(SHIRTS.concat(BRIGHT)), stripe: rand() < 0.3 ? 0xf2f2f2 : null, height: L.height * 0.97, glasses: rand() < 0.25 ? 0x111111 : null });
+  } else if (style === 'idoso') { // cabelo grisalho, cardigã, roupas sóbrias
+    Object.assign(L, { hair: pick([0xb8b8b8, 0xd8d8d8, 0x8a8a8a]), jacket: rand() < 0.6 ? pick([0x6a5a4a, 0x4a5a6a, 0x7a6a5a, 0x5a3a3a]) : null, pants: pick([0x5a5040, 0x4a4a4a, 0x3a3a48]), shoes: pick([0x3a2414, 0x1a1a1a]), longSleeve: true, glasses: rand() < 0.6 ? 0x3a2a1a : null, hairStyle: female ? pick(['bun', 'bob']) : pick(['short', 'bald']), build: L.build * 1.03, height: L.height * 0.97, hat: !female && rand() < 0.2 ? 'beanie' : null, hatColor: 0x4a4a4a });
+  } else if (style === 'trabalhador') { // macacão/colete de trabalho com faixa refletiva
+    const vest = pick([0xf08a1a, 0xe8d020, 0x2a5a9a]);
+    Object.assign(L, { shirt: vest, stripe: 0xd8d8d0, pants: pick([0x2a3a5a, 0x3a3a3a, 0x4a4030]), shoes: 0x3a2414, jacket: null, skirt: null, longSleeve: rand() < 0.5, hat: rand() < 0.4 ? 'cap' : null, hatColor: vest });
+  }
+  return L;
 }
 export function shopkeeperLook() {
   return { ...randomPedestrian(), shirt: pick([0xc0392b, 0x2471a3, 0x1e8449, 0xd68910]), jacket: null, tie: rand() < 0.3 ? 0x222222 : null, longSleeve: true };

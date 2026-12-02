@@ -22,7 +22,7 @@ export class RouteDriver {
   constructor(car, route, opts = {}) {
     this.car = car; this.route = route; this.i = 0; this.done = false;
     this.cruise = opts.speed || 24; this.rubber = opts.rubber ?? true; this.player = opts.player;
-    this.stuckT = 0; this.reverseT = 0;
+    this.stuckT = 0; this.reverseT = 0; this.signal = opts.signal || null; this.atLight = false;
     car.driver = 'ai';
   }
   update(dt, ctx) {
@@ -51,9 +51,13 @@ export class RouteDriver {
       const pd = Math.hypot(this.player.x - car.x, this.player.z - car.z);
       if (pd > 90) target *= 0.6; else if (pd < 18) target *= 1.15;
     }
+    // semáforo: para antes do cruzamento no amarelo/vermelho (espera sem achar que está preso)
+    this.atLight = !!(this.signal && this.signal(car, ax, az, tx, tz, st.dist, ctx));
+    if (this.atLight) target = 0;
     let inp = { ...speedControl(car, target), steer: st.steer, handbrake: 0 };
+    if (this.atLight && Math.abs(car.speed) < 2) inp = { throttle: 0, brake: 0, steer: st.steer, handbrake: 1 };
     // destravar se ficar preso
-    if (Math.abs(car.speed) < 1 && !this.done) this.stuckT += dt; else this.stuckT = 0;
+    if (Math.abs(car.speed) < 1 && !this.done && !this.atLight) this.stuckT += dt; else this.stuckT = 0;
     if (this.stuckT > 1.5) { this.reverseT = 1.2; this.stuckT = 0; this.stuckCount = (this.stuckCount || 0) + 1; }
     if (this.reverseT > 0) { this.reverseT -= dt; inp = { throttle: 0, brake: 1, steer: -st.steer, handbrake: 0 }; }
     // preso várias vezes seguidas: reaparece no próximo ponto da rota (a fuga continua)

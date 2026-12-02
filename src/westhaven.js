@@ -27,6 +27,8 @@ const SHOP_SETS = [
   ['Pizzaria Farol', 'Ótica Horizonte', 'Joalheria Âncora', 'Farmácia Bem-Estar Oeste'],
 ];
 
+// cruzamentos com semáforo (fora do entorno do estádio e das bordas da grade)
+export const whSignal = (a, b) => a >= 1 && a <= WH.n - 1 && b >= 1 && b <= WH.n - 1 && !(a >= 6 && a <= 8 && b >= 1 && b <= 3);
 export class Westhaven {
   constructor(scene, world, city) {
     this.scene = scene; this.world = world; this.city = city; this.M = mats();
@@ -174,10 +176,12 @@ export class Westhaven {
       for (let b = 0; b <= WH.n; b++) {
         if (a === 7 && b === 2) continue; // centro do estádio
         B.add(plane(WH.ROAD, WH.ROAD, 6), M.asphalt, mat(whRoad(a), 0, whRoadZ(b)));
-        // semáforo de poste simples em algumas esquinas do centro
-        if (a >= 2 && a <= 6 && b >= 2 && b <= 6 && (a + b) % 2 === 0) for (const [sx, sz] of [[7, 7], [-7, -7]]) {
+        // semáforos funcionando (mesmo ciclo da cidade): um poste para cada sentido em quase todo cruzamento
+        if (whSignal(a, b)) for (const [sx, sz, ax] of [[7, 7, 'NS'], [-7, -7, 'NS'], [7, -7, 'EW'], [-7, 7, 'EW']]) {
           const x = whRoad(a) + sx, z = whRoadZ(b) + sz; B.add(cyl(0.08, 0.1, 4.2, 6), M.metalDark, mat(x, CURB + 2.1, z)); B.add(box(0.35, 0.95, 0.3), M.tlBox || M.metalDark, mat(x, CURB + 4.0, z));
-          for (let i = 0; i < 3; i++) B.add(new THREE.SphereGeometry(0.09, 8, 6), [M.tl ? M.tl[0] : M.red, M.yellow, M.green][i] || M.red, mat(x + (sx > 0 ? -0.16 : 0.16), CURB + 4.3 - i * 0.28, z));
+          // as luzes olham para quem chega: no eixo NS para +z/-z, no EW para +x/-x
+          const fx = ax === 'EW' ? -Math.sign(sx) * 0.16 : 0, fz = ax === 'NS' ? -Math.sign(sz) * 0.16 : 0;
+          for (let i = 0; i < 3; i++) B.add(new THREE.SphereGeometry(0.09, 8, 6), M.tl ? M.tl[ax][i] : M.red, mat(x + fx, CURB + 4.3 - i * 0.28, z + fz));
           this.world.addCentered(x, 0, z, 0.25, 4.5, 0.25);
         }
       }

@@ -9,7 +9,7 @@ const P_ = P;
 import { Zones } from './zones.js';
 import { PLACES, BW, bwRoad, bwRoadZ, bwBlock, bwBlockZ, RIVER, inBlackwood } from './places.js';
 import { Blackwood, BW_LAYOUT } from './blackwood.js';
-import { Westhaven, WH_LAYOUT } from './westhaven.js';
+import { Westhaven, WH_LAYOUT, whSignal } from './westhaven.js';
 import { WH, whRoad, whRoadZ, whBlock, whBlockZ, BAY, PINES, inWesthaven } from './places.js';
 import { Story } from './story.js';
 import { Phone, VIBE } from './phone.js';
@@ -56,12 +56,12 @@ function loadSettings() {
 function saveSettings() { try { localStorage.setItem('entreSombras.settings', JSON.stringify(settings)); } catch (e) { /* ignora */ } }
 const settings = loadSettings();
 const QUALITY = {
-  baixa: { label: 'Baixa', pr: 0.75, aa: false, shadows: false, size: 512, extent: 40, peds: 40, traffic: 11, far: 320, lamps: 0, soft: false, grass: 0, shadowEvery: 1 },
-  media: { label: 'Média', pr: 1.0, aa: false, shadows: true, size: 2048, extent: 42, peds: 70, traffic: 18, far: 400, lamps: 4, soft: false, grass: 48, shadowEvery: 2 },
-  alta: { label: 'Alta', pr: Math.min(window.devicePixelRatio || 1, 1.5), aa: true, shadows: true, size: 2048, extent: 60, peds: 95, traffic: 24, far: 480, lamps: 8, soft: true, grass: 75, shadowEvery: 1 },
+  baixa: { label: 'Baixa', pr: 0.75, aa: false, shadows: false, size: 512, extent: 40, peds: 40, traffic: 14, far: 320, lamps: 0, soft: false, grass: 0, shadowEvery: 1 },
+  media: { label: 'Média', pr: 1.0, aa: false, shadows: true, size: 2048, extent: 42, peds: 70, traffic: 24, far: 400, lamps: 4, soft: false, grass: 48, shadowEvery: 2 },
+  alta: { label: 'Alta', pr: Math.min(window.devicePixelRatio || 1, 1.5), aa: true, shadows: true, size: 2048, extent: 60, peds: 95, traffic: 32, far: 480, lamps: 8, soft: true, grass: 75, shadowEvery: 1 },
   // ULTRA: placas dedicadas (RX 580, GTX 1060 ou melhor): resolução cheia, sombras 4096 maiores, MSAA 4x + bloom,
   // mais luzes reais, grama densa e distante, mais pessoas e carros, objetos detalhados até mais longe
-  ultra: { label: 'Ultra', pr: Math.min(window.devicePixelRatio || 1, 2), aa: false, shadows: true, size: 4096, extent: 75, peds: 115, traffic: 30, far: 650, lamps: 14, soft: true, grass: 115, shadowEvery: 1, ultra: true, lodMul: 1.8 },
+  ultra: { label: 'Ultra', pr: Math.min(window.devicePixelRatio || 1, 2), aa: false, shadows: true, size: 4096, extent: 75, peds: 115, traffic: 40, far: 650, lamps: 14, soft: true, grass: 115, shadowEvery: 1, ultra: true, lodMul: 1.8 },
 };
 const Q = QUALITY[settings.quality] || QUALITY.media;
 Humanoid.detail = { baixa: 0, media: 1, alta: 2, ultra: 2 }[settings.quality] ?? 1;
@@ -171,16 +171,16 @@ async function build() {
   // avião no pátio do aeroporto
   const plane = new Airplane(world); scene.add(plane.group); plane.place(...zones.spots.planePark); world.dynamic.add(plane);
   // enfermeira na recepção do hospital e policial no balcão da delegacia
-  if (city.hospitalNurse) { const [x, z, h] = city.hospitalNurse; npcs.push(new NPC(scene, world, { ...randomPedestrian(), female: true, skirt: null, hairStyle: 'bun', shirt: 0xe8f4f0, pants: 0xe8f4f0, jacket: null, longSleeve: false }, { name: 'Enfermeira', role: 'story-static', lines: ['Bem-vindo ao Hospital Los Valles.', 'Atendimento médico custa R$ 150.'], x, z, heading: h, behavior: 'stand' })); }
+  if (city.hospitalNurse) { const [x, z, h] = city.hospitalNurse; npcs.push(new NPC(scene, world, { ...randomPedestrian('casual'), female: true, skirt: null, hairStyle: 'bun', shirt: 0xe8f4f0, pants: 0xe8f4f0, jacket: null, longSleeve: false }, { name: 'Enfermeira', role: 'story-static', lines: ['Bem-vindo ao Hospital Los Valles.', 'Atendimento médico custa R$ 150.'], x, z, heading: h, behavior: 'stand' })); }
   if (city.policeDesk) { const [x, z, h] = city.policeDesk; npcs.push(new NPC(scene, world, policeLook(), { name: 'Policial de plantão', role: 'police', lines: ['Delegacia de Los Valles. Em que posso ajudar?', 'Se for fazer boletim, pegue uma senha.'], x, z, heading: h, behavior: 'stand' })); }
   // penitenciária: presos nas celas (e alguns no pátio) e guardas fazendo ronda
   { const Z = zones.spots; const jump = { shirt: 0xe0701a, pants: 0xe0701a, jacket: null, hat: null, longSleeve: false };
     const guardLook = () => ({ ...policeLook(), shirt: 0x3a4048, pants: 0x2a2e34, hatColor: 0x2a2e34 });
     const plines = ['Ei, você aí! Me tira daqui!', 'Sete anos... e ainda contando.', 'Não olha pra mim.', 'Aqui dentro o tempo não passa.', 'Tem cigarro?', 'Eu sou inocente, juro.'];
     (Z.prisonCells || []).forEach(([x, z, h], i) => { if (i % 3 === 2) return;
-      const n = new NPC(scene, world, { ...randomPedestrian(), female: false, skirt: null, ...jump, hairStyle: pick(['short', 'bald']) }, { name: 'Preso', role: 'prisoner', lines: [pick(plines), pick(plines)], x, z, heading: h, behavior: 'stand' });
+      const n = new NPC(scene, world, { ...randomPedestrian('casual'), female: false, skirt: null, ...jump, hairStyle: pick(['short', 'bald']) }, { name: 'Preso', role: 'prisoner', lines: [pick(plines), pick(plines)], x, z, heading: h, behavior: 'stand' });
       npcs.push(n); });
-    for (let i = 0; i < 4; i++) { const [px, pz] = Z.prisonGateIn; npcs.push(new NPC(scene, world, { ...randomPedestrian(), female: false, skirt: null, ...jump, hairStyle: 'short' }, { name: 'Preso', role: 'prisoner', lines: [pick(plines)], x: px - 18 - i * 3, z: pz + (i % 2 ? 14 : -14), behavior: 'patrol' })); }
+    for (let i = 0; i < 4; i++) { const [px, pz] = Z.prisonGateIn; npcs.push(new NPC(scene, world, { ...randomPedestrian('casual'), female: false, skirt: null, ...jump, hairStyle: 'short' }, { name: 'Preso', role: 'prisoner', lines: [pick(plines)], x: px - 18 - i * 3, z: pz + (i % 2 ? 14 : -14), behavior: 'patrol' })); }
     const gl = ['Circulando.', 'Visita só no domingo.', 'Nada de gracinha aqui dentro.'];
     npcs.push(new NPC(scene, world, guardLook(), { name: 'Guarda', role: 'police', lines: gl, x: Z.prisonCorridor[0] - 3, z: Z.prisonCorridor[1], behavior: 'patrol' }));
     npcs.push(new NPC(scene, world, guardLook(), { name: 'Guarda', role: 'police', lines: gl, x: Z.prisonCorridor[0] + 5, z: Z.prisonCorridor[1], behavior: 'patrol' }));
@@ -189,7 +189,7 @@ async function build() {
     const pc = makeCar('police'); pc.place(Z.prisonGarageCar[0], Z.prisonGarageCar[1], Math.PI); pc.parked = true; pc.fuel = 1; }
   // traficantes nos becos (vendedor + vigia) — personagens de ambiente
   for (const a of city.alleys || []) {
-    const hood = () => ({ ...randomPedestrian(), female: false, skirt: null, hat: rand() < 0.6 ? 'hood' : 'cap', hatColor: pick([0x141416, 0x2a2a2e, 0x3a1a1a]), shirt: pick([0x1a1a1a, 0x2a2a3a, 0x3a3a3a]), pants: pick([0x1a1a1a, 0x2a3a5a]), jacket: rand() < 0.5 ? 0x111111 : null, hairStyle: 'short', longSleeve: true });
+    const hood = () => ({ ...randomPedestrian('casual'), female: false, skirt: null, hat: rand() < 0.6 ? 'hood' : 'cap', hatColor: pick([0x141416, 0x2a2a2e, 0x3a1a1a]), shirt: pick([0x1a1a1a, 0x2a2a3a, 0x3a3a3a]), pants: pick([0x1a1a1a, 0x2a3a5a]), jacket: rand() < 0.5 ? 0x111111 : null, hairStyle: 'short', longSleeve: true });
     const d = new NPC(scene, world, hood(), { name: 'Traficante', role: 'dealer', lines: ['Psiu... tá procurando o quê?', 'Aqui é ponto, parceiro. Se não vai comprar, vaza.', 'Tá com cara de polícia, hein.', 'Fala baixo. Tem olho em todo canto.'], x: a.x + 0.6, z: a.z, heading: a.heading + Math.PI, behavior: 'stand' });
     const l = new NPC(scene, world, hood(), { name: 'Vigia', role: 'dealer', lines: ['Circulando, circulando.', 'Não vi nada, não sei de nada.', 'Olha a viatura, hein...'], x: a.mouth[0] - 0.8, z: a.mouth[1], heading: a.heading + Math.PI, behavior: 'stand' });
     d.alley = a; l.alley = a; npcs.push(d, l);
@@ -1153,7 +1153,7 @@ const EVENTS = {
     const gangs = [{ id: 'vermelhos', shirt: 0x8a1a1a, hat: 0x6a0a0a }, { id: 'azuis', shirt: 0x1a3a8a, hat: 0x0a1a5a }];
     const members = [];
     gangs.forEach((g, gi) => { for (let i = 0; i < 4; i++) {
-      const look = { ...randomPedestrian(), female: false, skirt: null, shirt: g.shirt, jacket: Math.random() < 0.5 ? 0x141414 : null, hat: Math.random() < 0.6 ? 'cap' : null, hatColor: g.hat, hairStyle: 'short' };
+      const look = { ...randomPedestrian('casual'), female: false, skirt: null, shirt: g.shirt, jacket: Math.random() < 0.5 ? 0x141414 : null, hat: Math.random() < 0.6 ? 'cap' : null, hatColor: g.hat, hairStyle: 'short' };
       const off = (gi ? 9 : -9) + (Math.random() - 0.5) * 4, lat = (i - 1.5) * 1.6;
       const n = spawnNpc(look, { name: gi ? 'Gangue Azul' : 'Gangue Vermelha', role: 'gang', x: x + ax * off - az * lat, z: z + az * off + ax * lat, behavior: 'gang', hp: 70, interactable: false });
       n.gang = g.id; n.gun = i < 2; n.gunDmg = 5; n.damage = 9; n.eventRole = true; members.push(n);
@@ -1188,7 +1188,7 @@ const EVENTS = {
   assalto() {
     const P = G.player; const peds = G.npcs.filter((n) => n.role === 'ped' && n.alive && !n.inCar && !n.eventRole && Math.hypot(n.x - P.x, n.z - P.z) > 25 && Math.hypot(n.x - P.x, n.z - P.z) < 70);
     if (!peds.length) return null; const v = pick(peds);
-    const look = { ...randomPedestrian(), female: false, skirt: null, hat: 'hood', hatColor: 0x141416, shirt: 0x1a1a1a, hairStyle: 'short' };
+    const look = { ...randomPedestrian('casual'), female: false, skirt: null, hat: 'hood', hatColor: 0x141416, shirt: 0x1a1a1a, hairStyle: 'short' };
     const m = spawnNpc(look, { name: 'Assaltante', role: 'gang', x: v.x + Math.sin(v.heading) * 1.6, z: v.z + Math.cos(v.heading) * 1.6, behavior: 'mug', hp: 60, interactable: false });
     m.victim = v; m.gang = 'assalto'; m.gun = true; m.gunDmg = 6; m.eventRole = true;
     v.behavior = 'stand'; v.pose = 'handsup'; v.eventRole = true;
@@ -1216,10 +1216,10 @@ function updateStoreKeepers(dt) {
 }
 // gente da igreja e da escola (padre, fiéis, professores, alunos): aparecem de perto e no horário certo
 function crowdLook(kind) {
-  if (kind === 'priest') return { ...randomPedestrian(), female: false, skirt: null, shirt: 0x141414, jacket: 0x141414, pants: 0x141414, shoes: 0x0a0a0a, hat: null, tie: null, badge: false, hairStyle: pick(['short', 'bald']), longSleeve: true, height: rr(0.98, 1.04) };
+  if (kind === 'priest') return { ...randomPedestrian('casual'), female: false, skirt: null, shirt: 0x141414, jacket: 0x141414, pants: 0x141414, shoes: 0x0a0a0a, hat: null, tie: null, badge: false, hairStyle: pick(['short', 'bald']), longSleeve: true, height: rr(0.98, 1.04) };
   if (kind === 'cop') return policeLook();
-  if (kind === 'kid') return { ...randomPedestrian(), height: rr(0.58, 0.7), build: rr(0.82, 0.92), shirt: pick([0xe84a3a, 0x3a8ae8, 0xf2c23a, 0x4ac86a, 0xe86ac8]), jacket: null, hat: null, tie: null, skirt: null };
-  if (kind === 'student') return { ...randomPedestrian(), height: rr(0.76, 0.86), build: rr(0.85, 0.95), shirt: 0xf2f2f2, pants: 0x1a2a5a, jacket: null, hat: null, tie: null };
+  if (kind === 'kid') return { ...randomPedestrian('casual'), height: rr(0.58, 0.7), build: rr(0.82, 0.92), shirt: pick([0xe84a3a, 0x3a8ae8, 0xf2c23a, 0x4ac86a, 0xe86ac8]), jacket: null, hat: null, tie: null, skirt: null };
+  if (kind === 'student') return { ...randomPedestrian('casual'), height: rr(0.76, 0.86), build: rr(0.85, 0.95), shirt: 0xf2f2f2, pants: 0x1a2a5a, jacket: null, hat: null, tie: null };
   return randomPedestrian();
 }
 function updateCrowds() {
@@ -1276,6 +1276,14 @@ function nearestPet() { const P = G.player; let best = null, bd = 1.7; for (cons
 function petAnimal(a) { a.pet(); G.sound(a.dog ? 'bark' : 'purr', 3); G.player.crouchToggle = true; setTimeout(() => { G.player.crouchToggle = false; }, 2500); toast(a.dog ? `${a.name} abanou o rabo todo feliz!` : `${a.name} ronronou e deitou de barriga para cima.`, 2.5); const C = G.campaign(); C.needs.dor = Math.max(0, C.needs.dor - 5); }
 // WESTHAVEN: libera depois do Prólogo (missão de fuga); pedestres e trânsito próprios aparecem só com o jogador lá
 const whPeds = [], whTraffic = []; let whT = 0;
+// semáforo de Westhaven para o trânsito: olha o cruzamento do próximo ponto da rota e o sentido do carro
+function whLightStop(car, ax, az, tx, tz, dist, ctx) {
+  const a = Math.round((tx - WH.x) / WH.P + WH.n / 2), b = Math.round((tz - WH.z) / WH.P + WH.n / 2);
+  if (!whSignal(a, b) || Math.abs(tx - whRoad(a)) > 5 || Math.abs(tz - whRoadZ(b)) > 5) return false;
+  const st = ctx.lights.state(Math.abs(tx - ax) > Math.abs(tz - az) ? 'EW' : 'NS');
+  if (st === 'G') return false;
+  return st === 'R' ? dist > 6.5 && dist < 22 : dist > 11 && dist < 22; // no amarelo, quem já está em cima passa
+}
 function whLoopRoute(j, k) { // volta no quarteirão, na faixa junto à calçada
   const x0 = whRoad(j) + 2.6, x1 = whRoad(j + 1) - 2.6, z0 = whRoadZ(k) + 2.6, z1 = whRoadZ(k + 1) - 2.6;
   const one = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; const r = []; for (let i = 0; i < 6; i++) r.push(...one); return r;
@@ -1308,14 +1316,14 @@ function updateWesthaven(dt) {
   }
   // trânsito
   for (let i = whTraffic.length - 1; i >= 0; i--) { const t = whTraffic[i]; const c = t.car; if (c.removed || t.drv.done || !inside || Math.hypot(c.x - P.x, c.z - P.z) > 230) { const a = G.aiDrivers.indexOf(t.drv); if (a >= 0) G.aiDrivers.splice(a, 1); if (!c.removed && G.car !== c) removeCar(c); whTraffic.splice(i, 1); } }
-  if (inside && W.unlocked && whTraffic.length < Math.round(Q.traffic * 0.6)) {
+  for (let n = 0; n < 2; n++) if (inside && W.unlocked && whTraffic.length < Math.round(Q.traffic * 0.9)) {
     const j = Math.floor(Math.random() * WH.n), k = Math.floor(Math.random() * WH.n);
     if (!((j === 6 || j === 7) && (k === 1 || k === 2))) { // não dentro do estádio
       const route = whLoopRoute(j, k); const st = route[Math.floor(Math.random() * 4)];
       if (Math.hypot(st[0] - P.x, st[1] - P.z) > 45 && Math.hypot(st[0] - P.x, st[1] - P.z) < 200) {
-        const c = makeCarAt(pick(['sedan', 'hatch', 'popular', 'suv', 'pickup', 'taxi', 'luxo', 'coupe', 'classico']), st[0], st[1]);
+        const c = makeCarAt(pick(['sedan', 'hatch', 'popular', 'suv', 'pickup', 'taxi', 'luxo', 'coupe', 'classico', 'sedan', 'hatch', 'moto_urbana', 'scooter', 'besouro']), st[0], st[1]);
         const i0 = route.indexOf(st); const r2 = route.slice(i0 + 1); c.place(st[0], st[1], Math.atan2(r2[0][0] - st[0], r2[0][1] - st[1]));
-        const drv = new RouteDriver(c, r2, { speed: 11, rubber: false }); G.aiDrivers.push(drv); whTraffic.push({ car: c, drv });
+        const drv = new RouteDriver(c, r2, { speed: 11, rubber: false, signal: whLightStop }); G.aiDrivers.push(drv); whTraffic.push({ car: c, drv });
       }
     }
   }

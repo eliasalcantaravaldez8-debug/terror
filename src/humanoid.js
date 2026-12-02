@@ -118,6 +118,12 @@ export class Humanoid {
       add(chest, new THREE.TorusGeometry(0.085, 0.03, 6, 12), L.jacket, 0, 0.27, 0, 1, 1, 1, Math.PI / 2);
       for (const sd of [-1, 1]) add(spine, bx(0.08, 0.008, 0.01), jd, sd * 0.08, 0.02, 0.123); // bolsos
     }
+    if (L.stripe != null && !L.jacket) add(chest, cap(0.181 * s, 0.03), L.stripe, 0, 0.1, 0, F ? 1.01 : 1.19, 1, F ? 0.71 : 0.75); // faixa/estampa na camiseta
+    if (L.backpack != null) { // mochila nas costas com alças
+      add(chest, bx(0.26, 0.34, 0.12), L.backpack, 0, 0.06, -0.19);
+      add(chest, bx(0.2, 0.12, 0.05), new THREE.Color(L.backpack).multiplyScalar(0.7).getHex(), 0, -0.02, -0.265);
+      for (const sd of [-1, 1]) add(chest, bx(0.035, 0.3, 0.02), 0x1a1a1a, sd * 0.09, 0.1, 0.13, 1, 1, 1, 0.08);
+    }
     if (L.tie) add(chest, bx(0.05, 0.24, 0.02), L.tie, 0, 0.1, 0.14);
     if (L.badge) add(chest, bx(0.05, 0.06, 0.02), 0xd4af37, 0.09, 0.17, 0.135);
     // pescoço e cabeça
@@ -142,6 +148,11 @@ export class Humanoid {
     add(head, cap(F ? 0.009 : 0.008, 0.026), lip, 0, 0.048, 0.103, 1, 1, 0.8, 0, 0, Math.PI / 2);
     add(head, sph(0.025), L.skin, 0.106, 0.11, 0, 0.5, 1, 0.8); add(head, sph(0.025), L.skin, -0.106, 0.11, 0, 0.5, 1, 0.8); // orelhas
     if (L.earrings) for (const x of [-0.108, 0.108]) add(head, sm(0.008), 0xe8c860, x, 0.085, 0.005);
+    if (L.glasses) { // óculos (lentes escuras ou claras) com ponte e hastes
+      for (const x of [-0.042, 0.042]) add(head, bx(0.038, 0.026, 0.006), L.glasses, x, 0.136, 0.121);
+      add(head, bx(0.024, 0.005, 0.005), 0x111111, 0, 0.142, 0.122);
+      for (const x of [-0.098, 0.098]) add(head, bx(0.005, 0.006, 0.1), 0x111111, x, 0.142, 0.075);
+    }
     if (L.beard) { add(head, sph(0.085), L.hair, 0, 0.05, 0.035, 1.1, 0.7, 0.95); add(head, cap(0.012, 0.05), L.hair, 0, 0.072, 0.1, 1, 1, 0.8, 0, 0, Math.PI / 2); }
     const cap0 = (r, open) => new THREE.SphereGeometry(r, [8, 12, 14][D], [6, 8, 10][D], 0, Math.PI * 2, 0, Math.PI * open);
     if (L.hairStyle === 'short') add(head, cap0(0.122, 0.55), L.hair, 0, 0.125, -0.008, 0.95, 1.05, 1.05, -0.2);
@@ -166,6 +177,9 @@ export class Humanoid {
     } else if (L.hat === 'hood') {
       add(head, new THREE.SphereGeometry(0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), L.hatColor ?? 0x111114, 0, 0.12, -0.02, 1, 1.1, 1.1, -0.35);
       add(neck, new THREE.CylinderGeometry(0.12, 0.16, 0.14, 12), L.hatColor ?? 0x111114, 0, 0.0, -0.02);
+    } else if (L.hat === 'beanie') { // gorro
+      add(head, new THREE.SphereGeometry(0.128, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), L.hatColor ?? 0x333333, 0, 0.135, -0.005, 1, 1.12, 1.05);
+      add(head, new THREE.CylinderGeometry(0.128, 0.128, 0.035, 12), new THREE.Color(L.hatColor ?? 0x333333).multiplyScalar(0.75).getHex(), 0, 0.14, -0.005, 1, 1, 1.05);
     } else if (L.hat === 'cap') {
       add(head, new THREE.SphereGeometry(0.125, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), L.hatColor ?? 0xaa2222, 0, 0.14, 0);
       add(head, bx(0.16, 0.012, 0.1), L.hatColor ?? 0xaa2222, 0, 0.15, 0.13);
@@ -173,8 +187,9 @@ export class Humanoid {
     // braços
     for (const [sh, el, ha, side] of [[shL, elL, haL, 1], [shR, elR, haR, -1]]) {
       const aw = F ? 0.85 : 1;
-      add(sh, sph(0.07 * s * aw), top, 0, 0, 0);
-      add(sh, cap(0.052 * s * aw, 0.2), top, 0, -0.145, 0);
+      const upper = L.tank && !L.jacket ? L.skin : top; // regata: ombro e braço à mostra
+      add(sh, sph(0.07 * s * aw), L.tank && !L.jacket ? L.shirt : top, 0, 0, 0);
+      add(sh, cap(0.052 * s * aw, 0.2), upper, 0, -0.145, 0);
       const sleeve = L.jacket ? L.jacket : (L.longSleeve ? L.shirt : L.skin);
       add(el, sph(0.049 * s * aw), sleeve, 0, 0.005, 0); // cotovelo (preenche a junta)
       add(el, cap(0.045 * s * aw, 0.19), sleeve, 0, -0.13, 0);
@@ -188,8 +203,10 @@ export class Humanoid {
     for (const [th, kn, ft] of [[thL, knL, ftL], [thR, knR, ftR]]) {
       const legC = L.skirt ? L.skin : L.pants; const lw = F ? 0.9 : 1;
       add(th, cap(0.075 * s * lw, 0.32), L.skirt === 'long' ? L.skirtColor ?? L.pants : legC, 0, -0.21, 0);
-      add(kn, sph(0.066 * s * lw), legC, 0, 0.0, 0.004); // joelho (preenche a junta)
-      add(kn, cap(0.06 * s * lw, 0.33), legC, 0, -0.21, 0);
+      const shinC = L.shorts ? L.skin : legC; // bermuda: canela à mostra
+      add(kn, sph(0.066 * s * lw), shinC, 0, 0.0, 0.004); // joelho (preenche a junta)
+      add(kn, cap(0.06 * s * lw, 0.33), shinC, 0, -0.21, 0);
+      if (L.socks != null) add(kn, cap(0.052 * s * lw, 0.06), L.socks, 0, -0.36, 0); // meia aparecendo
       add(ft, cap(0.045, 0.12), L.shoes, 0, -0.025, 0.07, 1.12, 1, 0.78, Math.PI / 2, 0, 0); // corpo do sapato com bico arredondado
       add(ft, bx(0.085, 0.07, 0.09), L.shoes, 0, -0.015, -0.03); // calcanhar
       add(ft, cap(0.05, 0.16), 0x0e0e0e, 0, -0.058, 0.055, 1.08, 1, 0.3, Math.PI / 2, 0, 0); // sola
