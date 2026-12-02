@@ -71,7 +71,7 @@ export const ETHAN_MISSIONS = [
           for (let i = 0; i < 3; i++) cops.push(hostile(S, 'raid' + i, policeLook(), car.x - 3 + i * 3, car.z - 6 - (i % 2) * 2.5, 'raid', { name: 'Policial', hp: 80, damage: 3, run: 3.8 })); // batem para prender, não para matar
           ryan.behavior = 'follow';
           S.failChecks = [() => (G.player.hp <= 0 ? 'Ethan foi derrubado pela polícia' : null)];
-          S.objective('Abra caminho: derrube os 3 policiais (F para golpear)', () => { const a = enemiesAlive(G, 'raid')[0]; return a ? [a.x, a.z] : null; });
+          S.objective('Abra caminho: derrube os 3 policiais (clique esquerdo para golpear)', () => { const a = enemiesAlive(G, 'raid')[0]; return a ? [a.x, a.z] : null; });
           await S.until(() => enemiesAlive(G, 'raid').length === 0);
           S.failChecks = null; S.clearObjective();
         }
@@ -279,7 +279,7 @@ export const ETHAN_MISSIONS = [
         for (let i = 0; i < 8; i++) hostile(S, 'rival' + i, rivalLook(), T[0] + (i % 4) * 4 - 6, T[1] - 4 + Math.floor(i / 4) * 6, 'rival', { hp: 60, damage: 5, gun: i < 2 });
         const blake = hostile(S, 'blake', 'blake', T[0] + 6, T[1] - 8, 'blake', { name: 'Blake Morrison', hp: 9999, damage: 7 });
         S.failChecks = [() => G.player.hp <= 0 ? 'Ethan foi derrotado' : null];
-        S.objective('Enfrente o grupo rival (F para golpear)', T);
+        S.objective('Enfrente o grupo rival (clique esquerdo para golpear)', T);
         await S.until(() => enemiesAlive(G, 'rival').length <= 1 || (blake.hp < 9930));
         S.failChecks = null; S.clearObjective();
         enemiesAlive(G, 'rival').forEach((n) => n.knockDown(0));
@@ -564,7 +564,7 @@ export const ETHAN_MISSIONS = [
         for (let i = 0; i < 6; i++) hostile(S, 'gs' + i, mansionGuardLook(), ix + (i % 3) * 3 - 1, iz + (Math.floor(i / 3) * 6 - 3), 'galpao', { name: 'Capanga', hp: 55, damage: 5 });
         for (let i = 0; i < 3; i++) hostile(S, 'cp' + i, policeLook(), ix + 8, iz - 3 + i * 3, 'galpao', { name: 'Policial corrupto', hp: 65, damage: 6, gun: true });
         S.failChecks = [() => G.player.hp <= 0 ? 'Ethan foi derrotado' : null];
-        S.objective('Entre no galpão e enfrente o grupo (F para golpear)', Z.galpaoDoor);
+        S.objective('Entre no galpão e enfrente o grupo (clique esquerdo para golpear)', Z.galpaoDoor);
         await S.until(() => enemiesAlive(G, 'galpao').length === 0);
         S.failChecks = null; S.clearObjective();
       } },
