@@ -9,8 +9,10 @@ const P_ = P;
 import { Zones } from './zones.js';
 import { PLACES, BW, bwRoad, bwRoadZ, bwBlock, bwBlockZ, RIVER, inBlackwood } from './places.js';
 import { Blackwood, BW_LAYOUT } from './blackwood.js';
+import { buildFloor, removeFloor, floorOptions, floorCount } from './elevator.js';
+import { Beach } from './beach.js';
 import { Westhaven, WH_LAYOUT, whSignal } from './westhaven.js';
-import { WH, whRoad, whRoadZ, whBlock, whBlockZ, BAY, PINES, inWesthaven } from './places.js';
+import { WH, whRoad, whRoadZ, whBlock, whBlockZ, BAY, PINES, inWesthaven, BEACH, inBeach } from './places.js';
 import { Story } from './story.js';
 import { Phone, VIBE } from './phone.js';
 import { ETHAN_MISSIONS } from './missions_ethan.js';
@@ -120,6 +122,8 @@ async function build() {
   await stage('Gerando Westhaven, a ponte e o estádio', 60);
   const westhaven = new Westhaven(scene, world, city); G.westhaven = westhaven;
   if (G.onWesthavenBuild) G.onWesthavenBuild(westhaven); westhaven.build();
+  const beach = new Beach(scene, world, city); G.beach = beach; // prainha na margem leste da baía
+  city.landmarks.push({ name: 'Prainha da Baía', x: BEACH.dry + 14, z: (BEACH.z0 + BEACH.z1) / 2, kind: 'park' });
   await stage('Plantando árvores e grama', 78);
   city.buildTrees();
   // grama 3D (não na qualidade Baixa)
@@ -1632,6 +1636,66 @@ function updateEat(dt) {
   if (P.eatT <= 0 || P.mode !== 'foot') { P.eatT = 0; if (eatModel && eatModel.parent) eatModel.parent.remove(eatModel); eatModel = null; G.weapons.attach(); }
 }
 G.eatAnim = eatAnim;
+// ELEVADOR: térreo, andares (montados na hora, na altura real do prédio) e terraço
+G.elev = null; // { E, k, F }
+const elevRoof = (E) => { const nx = Math.sin(E.ry), nz = Math.cos(E.ry); const half = nx ? E.w / 2 : E.d / 2; const r = Math.max(1.5, half - 4) + 2.4; return [E.cx + nx * r, E.cz + nz * r]; };
+function nearElevator(p) {
+  if (p.mode !== 'foot') return null;
+  if (G.elev) { const E = G.elev.E; return Math.hypot(p.x - E.inside[0], p.z - E.inside[1]) < 2.2 && Math.abs(p.y - G.elev.F.y) < 1.6 ? E : null; }
+  for (const E of G.city.elevators) {
+    if (Math.abs(E.cx - p.x) > E.w / 2 + 4 || Math.abs(E.cz - p.z) > E.d / 2 + 4) continue;
+    if (Math.hypot(E.x - p.x, E.z - p.z) < 1.9 && Math.abs(p.y - E.y0) < 1.5) return E;
+    const [rx, rz] = elevRoof(E); if (Math.hypot(rx - p.x, rz - p.z) < 2.2 && Math.abs(p.y - (E.y0 + E.H)) < 1.6) return E;
+  }
+  return null;
+}
+function elevSolid(E, cutY) { for (const b of E.solid) { if (b._maxY === undefined) b._maxY = b.maxY; b.maxY = cutY == null ? b._maxY : Math.min(b._maxY, cutY); } }
+function leaveFloor() { if (!G.elev) return; removeFloor(G.elev.F, G.world, scene); elevSolid(G.elev.E, null); G.elev = null; }
+async function elevatorMenu(E) {
+  const S = G.story; const cur = G.elev ? G.elev.k : G.player.y > E.y0 + 2 ? 'roof' : 0;
+  const opts = floorOptions(E, cur); G.inputLocked = true;
+  const i = await S.choose([...opts.map((o) => ({ text: o.text })), { text: 'Cancelar' }], E.name ? `Elevador — ${E.name}` : 'Elevador');
+  if (i >= opts.length || opts[i].k === cur) { G.inputLocked = false; return; }
+  const k = opts[i].k; await S.fadeOut(0.35); G.sound && G.sound('click');
+  leaveFloor(); const P = G.player; const nx = Math.sin(E.ry), nz = Math.cos(E.ry);
+  if (k === 0) P.place(E.x, E.z, E.ry);
+  else if (k === 'roof') { const [rx, rz] = elevRoof(E); P.place(rx, rz, E.ry + Math.PI, E.y0 + E.H + 1.2); }
+  else {
+    const F = buildFloor(E, k, G.world, scene); G.elev = { E, k, F };
+    elevSolid(E, F.y - 0.3); // o bloco do prédio passa a ir só até o piso deste andar (embaixo continua sólido para carros e pessoas)
+    P.place(E.inside[0] - nx * 1.3, E.inside[1] - nz * 1.3, E.ry + Math.PI, F.y + 0.3);
+  }
+  await S.fadeIn(0.35); G.inputLocked = false;
+  toast(k === 0 ? 'Térreo' : k === 'roof' ? 'Terraço — cuidado com a borda' : `${k}º andar`, 2);
+}
+// PRAINHA: banhistas nas cangas, gente passeando na areia e no quiosque (só quando o jogador está por perto)
+const beachPeds = []; let beachT = 0;
+const BEACH_LINES = ['Que calor, hein!', 'A água tá uma delícia.', 'Passa protetor, que esse sol não perdoa.', 'Já provou o pastel do quiosque?', 'Aqui é o melhor lugar da cidade para ver o pôr do sol.'];
+function updateBeach(dt) {
+  if (!G.beach) return; G.beach.update(dt); if ((beachT -= dt) > 0) return; beachT = 1.5;
+  const P = G.player; const near = inBeach(P.x, P.z, 120); const BZ = BEACH;
+  if (!near) { for (const n of beachPeds) { n.remove(); G.world.dynamic.delete(n); } if (beachPeds.length) G.npcs = G.npcs.filter((x) => !beachPeds.includes(x)); beachPeds.length = 0; return; }
+  if (beachPeds.length) return;
+  const B = G.beach; const night = G.state.hour < 6 || G.state.hour >= 19; const mk = (look, o) => { const n = new NPC(scene, G.world, look, { name: 'Banhista', role: 'ped', lines: [pick(BEACH_LINES)], ...o }); G.npcs.push(n); G.world.dynamic.add(n); beachPeds.push(n); return n; };
+  const nC = night ? 2 : Math.min(B.cangas.length, TOUCH_DEVICE ? 5 : 9);
+  for (const [x, z, ry] of B.cangas.slice().sort(() => Math.random() - 0.5).slice(0, nC)) { const n = mk(randomPedestrian('praia'), { behavior: 'sleep', x, z, heading: ry }); n.setLying(-Math.PI / 2, 0.12); }
+  const loop = { cx: BZ.dry + 9, cz: (BZ.z0 + BZ.z1) / 2, half: 6, hx: 6, hz: (BZ.z1 - BZ.z0) / 2 - 12 };
+  for (let i = 0; i < (night ? 2 : TOUCH_DEVICE ? 4 : 7); i++) mk(randomPedestrian(pick(['praia', 'praia', 'esporte'])), { behavior: 'loop', loop });
+  for (const K of B.kiosks) if (Math.random() < 0.7) mk(randomPedestrian('praia'), { behavior: 'stand', x: K.x - 0.8, z: K.z + (Math.random() - 0.5) * 2, heading: Math.PI / 2 });
+}
+function beachKiosk(p) { if (!G.beach) return null; for (const K of G.beach.kiosks) if (Math.hypot(p.x - K.x, p.z - K.z) < 2.2) return K; return null; }
+async function kioskMenu(K) {
+  const C = G.campaign(); const items = [{ text: 'Água de coco — R$ 8', price: 8, sede: 35 }, { text: 'Pastel — R$ 12', price: 12, fome: 30 }, { text: 'Açaí — R$ 18', price: 18, fome: 25, sede: 15 }, { text: 'Picolé — R$ 6', price: 6, sede: 15 }];
+  G.inputLocked = true; const i = await G.story.choose([...items.map((x) => ({ text: x.text })), { text: 'Sair' }], K.name); G.inputLocked = false;
+  if (i >= items.length) return; const it = items[i];
+  if (C.money < it.price) { toast('Dinheiro insuficiente'); return; }
+  G.addMoney(-it.price); for (const k of ['fome', 'sede']) if (it[k]) C.needs[k] = Math.min(100, C.needs[k] + it[k]); toast(it.text.split(' — ')[0] + ' — delícia!', 2);
+}
+function updateElevator() { // saiu do andar de outro jeito (missão, morte, teleporte): desmonta
+  if (!G.elev) return; const E = G.elev.E, P = G.player;
+  if (G.mission || P.mode !== 'foot' || Math.abs(P.y - G.elev.F.y) > 4 || Math.abs(P.x - E.cx) > E.w / 2 + 3 || Math.abs(P.z - E.cz) > E.d / 2 + 3) leaveFloor();
+}
+G.elevators = () => G.city.elevators; G.elevatorMenu = elevatorMenu; G.nearElevator = () => nearElevator(G.player);
 async function interactNPC(npc) {
   const S = G.story; const C = G.campaign();
   const items = npc.role === 'shop' ? shopMenu(npc) : [];
@@ -1870,7 +1934,7 @@ function frame() {
 let interiorT = 0, treeT = 0;
 function step(dt) {
   const p = G.player; const S = G.story;
-  G.lights.update(dt); updateSirens(dt);
+  G.lights.update(dt); updateSirens(dt); updateElevator(); updateBeach(dt);
   const active = started && !paused;
   const locked2 = G.inputLocked || G.phone.open || G.docOpen;
   // diálogos / escolhas / documentos
@@ -1920,7 +1984,7 @@ function step(dt) {
     const H = G.city.ethanHouse; const lm = G.city.landmarks;
     const nearHosp = lm.find((l) => l.kind === 'hospital' && Math.hypot(l.x - p.x, l.z - p.z) < 5);
     const nearDoor = !G.mission && (Math.hypot(H.door[0] - p.x, H.door[1] - p.z) < 1.8 || (H.bed && Math.hypot(H.bed[0] - p.x, H.bed[1] - p.z) < 2.0));
-    const free = active && !locked2 && !S.cut; let stadiumMsg = null, pracaMsg = null;
+    const free = active && !locked2 && !S.cut; let stadiumMsg = null, pracaMsg = null, elevE = null, kioskK = null;
     // F com carro perto: entra/rouba mesmo que haja outra coisa para interagir (missão, pessoa, loja)
     if (G._fCar && car && free && !G.jack && !G.storyPrompt) { G._fCar = false; const jk = car.driver === 'ai' && !car.T.police && !car.storyKey && !G.mission && (G.drivers.some((d) => d.car === car) || G.aiDrivers.some((d) => d.car === car)) && Math.abs(car.speed) < 12; if (jk) stealCar(car); else if (car.driver !== 'ai') enterCar(car); }
     if (G.jack) prompt = '';
@@ -1929,10 +1993,12 @@ function step(dt) {
     else if (nearDoor) { prompt = '[E] Dormir (8 horas e salvar)'; if (free && G.consumeInteract()) sleep(); }
     else if (nearHosp && !G.mission) { prompt = '[E] Atendimento médico (R$ 150)'; if (free && G.consumeInteract()) service('hospital'); }
     else if (!car && G.praca && (pracaMsg = G.praca.prompt(free, G))) { prompt = pracaMsg; }
+    else if (!car && (kioskK = beachKiosk(p)) && p.mode === 'foot') { prompt = `[E] ${kioskK.name} — água de coco, pastel, açaí`; if (free && G.consumeInteract()) kioskMenu(kioskK); }
     else if (npc && (!car || nd < 1.8) && !G.mission) { prompt = `[E] Falar com ${npc.name}`; if (free && G.consumeInteract()) interactNPC(npc); }
     else if (!car && G.stadium && (stadiumMsg = stadiumPrompt(free))) { prompt = stadiumMsg; }
     else if (nearestPet() && !car) { const a = nearestPet(); prompt = `[E] Fazer carinho no ${a.label} (${a.name})`; if (free && G.consumeInteract()) petAnimal(a); }
     else if (!G.mission && G.plane && !G.plane.crashed && G.plane.onGround && planeBoardSpot()) { const st = planeBoardSpot(); prompt = st.stairs ? '[E] Subir a escada e embarcar no avião' : '[E] Entrar no avião'; if (free && G.consumeInteract()) boardPlane(st); }
+    else if (!car && !G.mission && (elevE = nearElevator(p))) { prompt = G.elev ? `[E] Elevador — você está no ${G.elev.k}º andar` : p.y > elevE.y0 + 2 ? '[E] Elevador — descer do terraço' : `[E] Chamar o elevador (${floorCount(elevE)} andares)`; if (free && G.consumeInteract()) elevatorMenu(elevE); }
     else if (car) {
       const jackable = car.driver === 'ai' && !car.T.police && !car.storyKey && !G.mission && (G.drivers.some((d) => d.car === car) || G.aiDrivers.some((d) => d.car === car)) && Math.abs(car.speed) < 12;
       const word = car.T.moto ? 'na moto' : 'no carro';
@@ -2047,7 +2113,7 @@ function step(dt) {
   }
   updateSwitchAnim(dt);
   if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeT * 0.6; camera.position.y += (Math.random() - 0.5) * shakeT * 0.6; }
-  G.sky.follow(p.x, p.z, G.flight ? camera.position.y - 30 : 0); G.sky.tick(dt);
+  G.sky.follow(camera.position.x, camera.position.z, G.flight ? camera.position.y - 30 : Math.max(0, camera.position.y - 10)); // céu centrado na câmera: nunca passa do plano de corte (antes ficava preto em telhados altos) G.sky.tick(dt);
   if ((treeT -= dt) <= 0) { treeT = 0.5; G.city.updateTrees(camera.position.x, camera.position.z); }
   if (G.grass) G.grass.update(dt, camera.position);
   // Blackwood é mais enevoada
@@ -2201,4 +2267,4 @@ G.interactNPC = interactNPC;
 G.makeTestCar = (type, mods) => { const c = new Vehicle(type, 0x8a1a1a, G.world, mods); scene.add(c.group); G.world.dynamic.add(c); G.cars.push(c); c.fuel = 1; return c; };
 G.removeTestCar = (c) => removeCar(c);
 G.__unpause = () => { paused = false; };
-G.render = () => renderFrame();
+G.render = () => { if (G.camOverride && G.sky) { G.sky.dome.position.copy(camera.position); G.sky.stars.position.copy(camera.position); } renderFrame(); };

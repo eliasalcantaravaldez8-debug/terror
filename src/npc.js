@@ -68,13 +68,14 @@ export class NPC {
     endRagdoll(this.model); this.ragdoll = null; this.model.root.rotation.set(0, this.heading, 0);
   }
   loopPos(s) {
-    const h = this.loop.half + this.lat, L = h * 2, per = L * 4;
+    // volta retangular (hx/hz opcionais; sem eles é um quadrado de lado 2*half)
+    const h = (this.loop.hx ?? this.loop.half) + this.lat, k = (this.loop.hz ?? this.loop.half) + this.lat, L = h * 2, Lz = k * 2, per = (L + Lz) * 2;
     s = ((s % per) + per) % per;
     const { cx, cz } = this.loop;
-    if (s < L) return [cx - h + s, cz - h, 0];
-    if (s < 2 * L) return [cx + h, cz - h + (s - L), 1];
-    if (s < 3 * L) return [cx + h - (s - 2 * L), cz + h, 2];
-    return [cx - h, cz + h - (s - 3 * L), 3];
+    if (s < L) return [cx - h + s, cz - k, 0];
+    if (s < L + Lz) return [cx + h, cz - k + (s - L), 1];
+    if (s < 2 * L + Lz) return [cx + h - (s - L - Lz), cz + k, 2];
+    return [cx - h, cz + k - (s - 2 * L - Lz), 3];
   }
   pushCircleOut(x, z, r, y0, y1, fromCar) {
     if (fromCar || !this.collidable || !this.model.root.visible || this.inCar) return null;

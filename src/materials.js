@@ -61,7 +61,7 @@ export function mats() {
     // janelas refletem o céu (specularMap controla onde há reflexo)
     M.facade[k] = night(new THREE.MeshPhongMaterial({
       map: t.map, emissiveMap: t.emissive, emissive: 0xffffff, emissiveIntensity: 0, specularMap: t.spec, normalMap: t.normal,
-      specular: 0x888888, shininess: 80, envMap: envRT.texture, combine: THREE.MixOperation, reflectivity: k === 'office' ? 0.75 : 0.55,
+      specular: 0x888888, shininess: 80, envMap: envRT.texture, combine: THREE.MixOperation, reflectivity: k === 'office' ? 0.75 : 0.55, vertexColors: true,
     }), 0.0, 1.0);
   }
   const sidingMat = lam({ map: TX.sidingTex(), ...N2(TX.sidingTex(), 2, 'siding'), vertexColors: true });

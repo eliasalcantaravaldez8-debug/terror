@@ -72,6 +72,9 @@ export function whOnRoad(x, z) {
 }
 // baía e ponte: rodovia sai de Los Valles (x -234) pelo oeste, sobe a rampa, cruza a baía a 12 m e desce em Westhaven
 export const BAY = { x0: -780, x1: -560 };
+// prainha na margem leste da baía: x0 = limite dentro d'água (raso), dry = começo da areia seca, x1 = fundo da praia
+export const BEACH = { x0: BAY.x1 - 14, dry: BAY.x1 + 6, x1: BAY.x1 + 46, z0: 60, z1: 300 };
+export const inBeach = (x, z, m = 0) => x > BEACH.x0 - m && x < BEACH.x1 + m && z > BEACH.z0 - m && z < BEACH.z1 + m;
 export const HWY = { x0: -480, x1: -234, w: 18 }; // rodovia de 4 faixas em z = 0
 export const BRIDGE = { x0: -840, x1: -480, w: 18, towers: [-600, -740] };
 export function deckY(x) {

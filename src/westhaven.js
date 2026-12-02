@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Batcher, box, plane, cyl, mat } from './geo.js';
 import { Frame, CURB } from './city.js';
 import { mats, signMat, paint } from './materials.js';
-import { WH, whRoad, whRoadZ, whBlock, whBlockZ, WH_STADIUM, BAY, HWY, BRIDGE, deckY, PINES } from './places.js';
+import { WH, whRoad, whRoadZ, whBlock, whBlockZ, WH_STADIUM, BAY, BEACH, inBeach, HWY, BRIDGE, deckY, PINES } from './places.js';
 import { rand, rr, pick, setSeed } from './textures.js';
 
 // linhas = z (norte -> sul), colunas = x (oeste -> leste). 'ST' = estádio (2x2), 'wpraca' = praça pública
@@ -67,7 +67,7 @@ export class Westhaven {
     // (antes a grama, mais alta, cobria as ruas — parecia que a rua não tinha carregado)
     const hw = HWY.w / 2, gx0 = WH.x - WH.half, gx1 = WH.x + WH.half, gz = WH.half, bw = BRIDGE.w / 2;
     const rects = [
-      [BAY.x1, HWY.x0, -600, 600], [HWY.x0, -450, -600, -hw], [HWY.x0, -450, hw, 600], // entre a baía e Los Valles
+      [BAY.x1, HWY.x0, -600, BEACH.z0], [BAY.x1, HWY.x0, BEACH.z1, 600], [BEACH.x1, HWY.x0, BEACH.z0, BEACH.z1], [HWY.x0, -450, -600, -hw], [HWY.x0, -450, hw, 600], // entre a baía e Los Valles
       [-1900, gx0, -700, 700], [gx0, gx1, -700, -gz], [gx0, gx1, gz, 700], // em volta da grade de Westhaven
       [gx1, BAY.x0, -700, -bw], [gx1, BAY.x0, bw, 700], // dos lados da chegada da ponte
     ];
@@ -99,8 +99,11 @@ export class Westhaven {
     const water = new THREE.MeshPhongMaterial({ color: 0x14384e, specular: 0x9ab0c0, shininess: 110, envMap: M.water.envMap, combine: THREE.MixOperation, reflectivity: 0.35 });
     water.userData.castShadow = false;
     B.add(plane(w, 1400, 8), water, mat(cx, -0.8, 0));
-    this.world.addBox(BAY.x0 + 1, -5, -700, BAY.x1 - 1, 3, 700);
-    for (const x of [BAY.x0, BAY.x1]) { B.add(box(3, 2.4, 1400, 2, 100), M.concrete, mat(x, -0.9, 0)); }
+    // a água bloqueia a passagem; na prainha o bloqueio começa mais para dentro (dá para molhar os pés)
+    this.world.addBox(BAY.x0 + 1, -5, -700, BAY.x1 - 1, 3, BEACH.z0); this.world.addBox(BAY.x0 + 1, -5, BEACH.z1, BAY.x1 - 1, 3, 700);
+    this.world.addBox(BAY.x0 + 1, -5, BEACH.z0, BEACH.x0, 3, BEACH.z1);
+    B.add(box(3, 2.4, 1400, 2, 100), M.concrete, mat(BAY.x0, -0.9, 0));
+    for (const [za, zb] of [[-700, BEACH.z0], [BEACH.z1, 700]]) B.add(box(3, 2.4, zb - za, 2, (zb - za) / 14), M.concrete, mat(BAY.x1, -0.9, (za + zb) / 2)); // margem de pedra (sem a parte da praia)
   }
   // PONTE PÊNSIL: tabuleiro de 4 faixas a 12 m, duas torres de 75 m, cabos principais e pendurais
   bridge(B) {
@@ -227,7 +230,7 @@ export class Westhaven {
       T.push([x, z, rr(1.0, 1.9), rand() < 0.6]);
     }
     for (let i = 0; i < 500; i++) { const x = rr(-1470, -800), z = rand() < 0.5 ? rr(-680, -330) : rr(330, 680); T.push([x, z, rr(0.9, 1.7), rand() < 0.5]); }
-    for (let i = 0; i < 120; i++) { const x = rr(BAY.x1 + 8, -460), z = rr(-560, 560); if (Math.abs(z) < 30) continue; T.push([x, z, rr(0.9, 1.6), rand() < 0.4]); }
+    for (let i = 0; i < 120; i++) { const x = rr(BAY.x1 + 8, -460), z = rr(-560, 560); if (Math.abs(z) < 30 || inBeach(x, z, 4)) continue; T.push([x, z, rr(0.9, 1.6), rand() < 0.4]); }
   }
   // área afastada: poucas casas numa clareira, estrada de terra até a cidade (sem eventos de história)
   pines(B) {

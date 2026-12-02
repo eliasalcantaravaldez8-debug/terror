@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as TX from './textures.js';
 import { mats, signMat, prodMat, homeMat, paint } from './materials.js';
 import { rand, rr, pick, setSeed } from './textures.js';
-import { inKeepOut, hillHeight, inBlackwood, bwOnRoad, onHighway, onBridge, deckY, inWesthaven, whOnRoad, BAY, PINES, HWY } from './places.js';
+import { inKeepOut, hillHeight, inBlackwood, bwOnRoad, onHighway, onBridge, deckY, inWesthaven, whOnRoad, BAY, PINES, HWY, BEACH, inBeach } from './places.js';
 
 export const N = 6;            // quarteirões por lado
 export const ROAD = 12;        // largura da rua
@@ -46,6 +46,7 @@ export function groundHeight(x, z) {
     if (onHighway(x, z)) return 0;
     if (onBridge(x, z)) return deckY(x);
     if (x < -830 && inWesthaven(x, z)) return whOnRoad(x, z) ? 0 : CURB;
+    if (inBeach(x, z)) return x >= BEACH.dry ? CURB : CURB - (CURB + 1.25) * (BEACH.dry - x) / (BEACH.dry - BEACH.x0); // areia descendo até a água rasa
     if (x < BAY.x1 && x > BAY.x0) return -1.6; // fundo da baía (a água bloqueia a passagem)
     if (x < -1440 && Math.abs(z - PINES.z) < 3 && x > PINES.x) return CURB; // estrada de terra
   }
@@ -61,7 +62,7 @@ export class Frame {
   // caixa com base em y0 e colisor opcional
   box(material, lx, y0, lz, w, h, d, collide = true, tu = 2, tv = tu) {
     this.B.add(box(w, h, d, tu, tv), material, this.m(lx, y0 + h / 2, lz));
-    if (collide) this.collide(lx, y0, lz, w, h, d);
+    if (collide) return this.collide(lx, y0, lz, w, h, d);
   }
   // sombra de contato (oclusão ambiente falsa) na base de construções
   ao(lx, lz, w, d, W = 1.5) {
@@ -73,7 +74,7 @@ export class Frame {
     const [x, z] = this.pt(lx, lz);
     const swap = Math.abs(this.s) > 0.5;
     const W = swap ? d : w, D = swap ? w : d;
-    this.world.addBox(x - W / 2, y0, z - D / 2, x + W / 2, y0 + h, z + D / 2);
+    return this.world.addBox(x - W / 2, y0, z - D / 2, x + W / 2, y0 + h, z + D / 2);
   }
 }
 
@@ -102,13 +103,21 @@ export function shopKind(name) {
   return 'mercado';
 }
 
+// tintas de fachada por tipo (multiplicam a textura): assim os prédios não ficam todos iguais
+const FACADE_TINTS = {
+  brick: [0xffffff, 0xe8d0c0, 0xc8b0a0, 0xffe8d0, 0xd0c8c8],
+  concrete: [0xffffff, 0xf0e8d8, 0xd8dce4, 0xe4e0d0, 0xc8ccd0, 0xf8f0e0],
+  office: [0xffffff, 0xc8e0ff, 0xb8f0d8, 0xffe0b8, 0xd0d0e0, 0xa8c8f0, 0xe8e8e8],
+  plaster: [0xffffff, 0xffe0c8, 0xd8f0e8, 0xf0d8e8, 0xe0e8ff, 0xfff0b8, 0xf8d0b8],
+  apartment: [0xffffff, 0xffe8d8, 0xe0f0ff, 0xe8f8e0, 0xfff0d0, 0xf0e0f0],
+};
 export class City {
   constructor(scene, world) {
     this.scene = scene; this.world = world;
     this.root = new THREE.Group(); this.root.name = 'LosValles';
     scene.add(this.root);
     this.parkedCars = []; this.npcs = []; this.trees = []; this.shopkeepers = []; this.landmarks = [];
-    this.pedLoops = []; this.lamps = []; this.interiors = []; this.grassRects = []; this.storeRooms = []; this.crowds = [];
+    this.pedLoops = []; this.lamps = []; this.elevators = []; this.interiors = []; this.grassRects = []; this.storeRooms = []; this.crowds = [];
     world.groundFn = groundHeight;
     this.M = mats();
     Batcher.soft.add(this.M.grass); Batcher.soft.add(this.M.ao);
@@ -620,13 +629,14 @@ export class City {
   building(F, lx, lz, w, d, floors, kind, opts = {}) {
     const M = this.M; const fh = 3.2;
     const y0 = CURB; const H = floors * fh;
-    const fac = M.facade[kind];
+    // cada prédio ganha uma cor de fachada própria (a textura é a mesma, a tinta muda) e alguns detalhes de arquitetura
+    const fac = paint(M.facade[kind], opts.tint ?? pick(FACADE_TINTS[kind] || [0xffffff]));
     const f = new Frame(...F.pt(lx, lz), 0, F.B, this.world);
-    const sfs = opts.storefronts || []; const GF = sfs.length ? 4.0 : 0; let core = null;
-    if (!GF) f.box(fac, 0, y0, 0, w, H, d, true, 24, 25.6);
+    const sfs = opts.storefronts || []; const GF = sfs.length ? 4.0 : 0; let core = null; const solid = [];
+    if (!GF) solid.push(f.box(fac, 0, y0, 0, w, H, d, true, 24, 25.6));
     else {
       // andares de cima inteiros; no térreo, um núcleo sólido e lojas visitáveis junto às fachadas com vitrine
-      f.box(fac, 0, y0 + GF, 0, w, H - GF, d, false, 24, 25.6); f.collide(0, y0 + GF, 0, w, H - GF, d);
+      f.box(fac, 0, y0 + GF, 0, w, H - GF, d, false, 24, 25.6); solid.push(f.collide(0, y0 + GF, 0, w, H - GF, d));
       const sd = Math.max(4.5, Math.min(8, Math.min(w, d) / 2 - 1));
       let x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;
       if (sfs.includes('w')) x0 += sd; if (sfs.includes('e')) x1 -= sd; if (sfs.includes('s')) z0 += sd; if (sfs.includes('n')) z1 -= sd;
@@ -653,12 +663,42 @@ export class City {
       f.box(M.concrete, 0, y0 + H + 0.3 + tf * fh, 0, w * 0.6 + 0.3, 0.4, d * 0.6 + 0.3, false);
       if (rand() < 0.6) f.add(cyl(0.05, 0.08, 8, 6), M.metalDark, 0, y0 + H + tf * fh + 4.5, 0);
     }
+    this.facadeDetails(f, w, d, H, GF, floors, kind, fh);
+    // elevador: porta no térreo numa fachada sem vitrine; leva a qualquer andar e ao terraço
+    const eface = floors >= 3 && !opts.noElevator ? ['s', 'n', 'e', 'w'].find((fc) => !sfs.includes(fc)) : null;
+    if (eface) {
+      const [nx, nz] = { s: [0, -1], n: [0, 1], e: [1, 0], w: [-1, 0] }[eface]; const ry = Math.atan2(nx, nz);
+      const half = nx ? w / 2 : d / 2; const dx = nx * (half + 0.06), dz = nz * (half + 0.06);
+      f.box(M.trim, dx, y0, dz, nz ? 2.0 : 0.12, 2.75, nz ? 0.12 : 2.0, false);
+      f.box(M.wall(0xb8c0c8), dx + nx * 0.05, y0, dz + nz * 0.05, nz ? 1.6 : 0.06, 2.4, nz ? 0.06 : 1.6, false);
+      f.box(M.darkTrim, dx + nx * 0.09, y0, dz + nz * 0.09, nz ? 0.03 : 0.04, 2.4, nz ? 0.04 : 0.03, false);
+      f.box(M.lamp, dx + nx * 0.07, y0 + 2.5, dz + nz * 0.07, nz ? 0.6 : 0.05, 0.16, nz ? 0.05 : 0.6, false); // indicador de andar aceso
+      f.box(M.concrete, dx + nx * 0.8, y0 - 0.1, dz + nz * 0.8, nz ? 2.4 : 1.6, 0.12, nz ? 1.6 : 2.4, false); // degrau
+      // casa de máquinas do elevador no telhado, com a porta virada para onde o jogador chega
+      const hc = Math.max(1.5, half - 4); f.box(M.concrete, nx * hc, y0 + H + 0.3, nz * hc, 2.6, 2.8, 2.6, true);
+      f.box(M.wall(0xb8c0c8), nx * (hc + 1.32), y0 + H + 0.3, nz * (hc + 1.32), nz ? 1.2 : 0.05, 2.2, nz ? 0.05 : 1.2, false);
+      const [ex, ez] = f.pt(nx * (half + 1.1), nz * (half + 1.1)); const [ix, iz] = f.pt(nx * (half - 0.5), nz * (half - 0.5));
+      this.elevators.push({ x: ex, z: ez, ry, cx: f.x, cz: f.z, w, d, y0, GF, fh, H, floors, kind, solid, inside: [ix, iz, ry + Math.PI], name: opts.names && opts.names[0] });
+    }
     // lojas no térreo voltadas para a rua
     for (const face of sfs) this.storefront(f, w, d, face, opts.names, core);
     if (core) { const grp = new THREE.Group(); grp.name = 'interior'; core.IB.flush(grp, { castShadow: false }); grp.visible = false; this.root.add(grp); this.interiors.push({ group: grp, x: f.x, z: f.z }); }
     return f;
   }
 
+  // variedade de arquitetura: pilastras, faixas entre andares, varandas, coroamento colorido, marquise
+  facadeDetails(f, w, d, H, GF, floors, kind, fh) {
+    const M = this.M, y0 = CURB; const style = pick(kind === 'office' ? ['liso', 'faixas', 'pilastras', 'coroa'] : kind === 'apartment' || kind === 'plaster' ? ['varandas', 'varandas', 'faixas', 'liso', 'pilastras'] : ['pilastras', 'faixas', 'liso', 'coroa']);
+    const trim = pick([M.trim, M.concrete, M.darkTrim, M.wall(0xd8c8a8), M.wall(0x8a9aa8)]);
+    const faces = [[0, d / 2, w, 0], [0, -d / 2, w, 0], [w / 2, 0, d, 1], [-w / 2, 0, d, 1]];
+    if (style === 'faixas') for (let k = 1; k < floors; k += pick([1, 2, 3])) { const yy = y0 + k * fh - 0.15; if (yy < y0 + GF + 0.3 || yy > y0 + H - 0.5) continue; f.box(trim, 0, yy, 0, w + 0.24, 0.22, d + 0.24, false); }
+    if (style === 'pilastras') for (const [ax, az, len, side] of faces) { const n = Math.max(2, Math.round(len / 6)); for (let i = 0; i <= n; i++) { const t = -len / 2 + (i * len) / n; const px = side ? ax + Math.sign(ax) * 0.12 : t, pz = side ? t : az + Math.sign(az) * 0.12; f.box(trim, px, y0 + GF, pz, side ? 0.24 : 0.5, H - GF, side ? 0.5 : 0.24, false); } }
+    if (style === 'varandas' && floors <= 16) { const [ax, az, len, side] = faces[rand() < 0.5 ? 0 : 1]; const n = Math.max(1, Math.floor(len / 5)); const gl = M.glass;
+      for (let k = 1; k < floors; k++) { const yy = y0 + (GF ? GF + (k - 1) * fh : k * fh); if (yy > y0 + H - 1) break; for (let i = 0; i < n; i++) { const t = -len / 2 + (i + 0.5) * (len / n); if (rand() < 0.25) continue; const oz = az + Math.sign(az) * 0.65;
+        f.box(M.concrete, t, yy - 0.12, oz, 2.6, 0.14, 1.3, false); f.box(gl, t, yy + 0.02, oz + Math.sign(az) * 0.6, 2.6, 0.95, 0.04, false); f.box(M.metalDark, t, yy + 0.97, oz + Math.sign(az) * 0.6, 2.62, 0.05, 0.06, false); } } }
+    if (style === 'coroa') { const cc = pick([M.wall(0x2a6ab8), M.wall(0xb83a2a), M.wall(0x2a8a6a), M.wall(0xd8a030), M.darkTrim]); f.box(cc, 0, y0 + H - 1.6, 0, w + 0.3, 1.6, d + 0.3, false); }
+    if (GF && rand() < 0.5) f.box(M.darkTrim, 0, y0 + GF - 0.1, 0, w + 1.6, 0.18, d + 1.6, false); // marquise sobre as lojas
+  }
   storefront(f, w, d, face, names, core = null) {
     const M = this.M; const y0 = CURB;
     const rot = { s: Math.PI, n: 0, e: Math.PI / 2, w: -Math.PI / 2 }[face];
@@ -1707,7 +1747,7 @@ export class City {
     const M = this.M; const B = new Batcher();
     const E = HALF, R = 560;
     // gramado em volta da cidade. No oeste, a faixa da rodovia fica sem grama (senão a grama cobre o asfalto)
-    const hw = HWY.w / 2, rects = [[-R, R, E, R], [-R, R, -R, -E], [E, R, -E, E], [-R, HWY.x0, -E, E], [HWY.x0, -E, -E, -hw], [HWY.x0, -E, hw, E]];
+    const hw = HWY.w / 2, rects = [[-R, R, E, R], [-R, R, -R, -E], [E, R, -E, E], [-R, HWY.x0, -E, BEACH.z0], [-R, HWY.x0, Math.min(E, BEACH.z1), E], [BEACH.x1, HWY.x0, BEACH.z0, Math.min(E, BEACH.z1)], [HWY.x0, -E, -E, -hw], [HWY.x0, -E, hw, E]];
     for (const [x0, x1, z0, z1] of rects) B.add(plane(x1 - x0, z1 - z0, 4), M.grass, mat((x0 + x1) / 2, CURB, (z0 + z1) / 2));
     B.add(plane(300, 1120, 4), M.grass, mat(R + 150, CURB, 0)); // terreno a leste (Blackwood)
     // colinas ao longe (baixo custo, sombreamento plano)
