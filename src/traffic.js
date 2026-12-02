@@ -160,7 +160,7 @@ export function spawnTraffic(count, makeCar, avoid) {
     const x = roadC(a) + fx * P / 2, z = roadC(b) + fz * P / 2;
     if (Math.hypot(x - avoid.x, z - avoid.z) < 40) continue;
     if (drivers.some((dr) => dr.a === a && dr.b === b && dr.d === d)) continue;
-    const car = makeCar(pick(['sedan', 'hatch', 'popular', 'suv', 'pickup', 'taxi', 'sedan', 'police', 'luxo', 'coupe', 'classico', 'besouro']));
+    const car = makeCar(pick(['sedan', 'hatch', 'popular', 'suv', 'pickup', 'taxi', 'sedan', 'police', 'luxo', 'coupe', 'classico', 'besouro', 'moto_urbana', 'scooter', 'moto_esportiva', 'moto_custom']));
     const drv = new TrafficDriver(car, a, b, d);
     // não nasce em cima de outro carro
     if (drivers.some((dr) => Math.hypot(dr.car.x - car.x, dr.car.z - car.z) < 12)) { car.place(car.x + DIRS[d][0] * 14, car.z + DIRS[d][1] * 14, car.heading); }

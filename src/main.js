@@ -639,7 +639,7 @@ function enterCar(car) {
 }
 function enterCarDirect(car) {
   const p = G.player;
-  p.mode = 'car'; G.car = car; car.driver = 'player'; car.parked = false;
+  p.mode = 'car'; G.car = car; car.driver = 'player'; car.parked = false; car.fallen = 0;
   if (p.model.root.parent) p.model.root.parent.remove(p.model.root);
   car.body.add(p.model.root);
   p.model.root.position.copy(car.seat); p.model.root.rotation.set(0, 0, 0);
@@ -653,6 +653,24 @@ function exitCar() {
   if (Math.abs(car.speed) > 4) { toast('Diminua a velocidade para sair'); return; }
   forceExitCar();
 }
+// BATIDA DE MOTO: piloto (jogador ou NPC) é arremessado no ragdoll e a moto tomba
+function ejectFromMoto(m) {
+  const vx = m.velX, vz = m.velZ, sp = Math.hypot(vx, vz) + m.lastHit * 0.6; const side = Math.random() < 0.5 ? 1 : -1;
+  if (m === G.car) {
+    const p = G.player; forceExitCar(); p.place(m.x, m.z, m.heading); p.y = m.y + 0.9;
+    p.startRagdoll({ x: vx * 0.85 + Math.sin(m.heading) * 2, y: 3 + sp * 0.18, z: vz * 0.85 + Math.cos(m.heading) * 2 }, { x: p.x, y: p.y + 0.4, z: p.z }, 2.6);
+    const dmg = Math.min(45, 6 + sp * 1.6); p.hp = Math.max(1, p.hp - dmg); G.campaign().needs.dor = Math.min(100, G.campaign().needs.dor + sp * 2); G.shake(0.35); G.sound('impact');
+  } else {
+    const pd = driverPool.find((d) => d.car === m); const look = pd ? pd.model.look : randomPedestrian();
+    if (pd) { if (pd.model.root.parent) pd.model.root.parent.remove(pd.model.root); pd.car = null; m.driverModel = null; }
+    for (const L of [G.drivers, G.aiDrivers]) { const k = L.findIndex((d) => d.car === m); if (k >= 0) L.splice(k, 1); }
+    const n = new NPC(scene, G.world, look, { name: 'Motociclista', role: 'ped', lines: ['Ai... minha moto!', 'Você viu isso?!'], x: m.x, z: m.z, heading: m.heading, behavior: 'stand' });
+    n.y = m.y + 0.9; G.npcs.push(n); G.world.dynamic.add(n);
+    n.prevBehavior = 'panic'; n.panicFrom = [m.x, m.z]; n.knockDown(5, { x: vx * 0.85, y: 3 + sp * 0.18, z: vz * 0.85 }, { x: m.x, y: m.y + 1.2, z: m.z });
+  }
+  m.driver = null; m.parked = true; m.speed = 0; m.fallen = side; m.awake = false; m.syncTransform(0); // dt 0 = tomba na hora
+}
+G.ejectFromMoto = ejectFromMoto;
 function forceExitCar() {
   const car = G.car; const p = G.player; if (!car) return;
   let spot = null;
@@ -737,14 +755,18 @@ function punchImpulse(a, b, f = 3.2) { const dx = b.x - a.x, dz = b.z - a.z, d =
 function playerPunch() {
   const P = G.player; if (punchCd > 0 || P.mode !== 'foot') return;
   punchCd = 0.45; P.model.punch();
-  const fx = Math.sin(P.heading), fz = Math.cos(P.heading);
-  let tgt = null, bd = 1.9;
+  // mira assistida: vira para o alvo mais próximo à frente (até 2,6 m, ±75°); inimigos têm prioridade
+  let fx = Math.sin(P.heading), fz = Math.cos(P.heading);
+  let tgt = null, bs = Infinity, bd = 0;
   for (const n of G.npcs) {
     if (!n.alive || n.inCar || n.removed || n.role === 'story' && n.team !== 'enemy') continue;
-    const dx = n.x - P.x, dz = n.z - P.z; const d = Math.hypot(dx, dz);
-    if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.3) { bd = d; tgt = n; }
+    const dx = n.x - P.x, dz = n.z - P.z; const d = Math.hypot(dx, dz); if (d > 2.6) continue;
+    const front = (dx * fx + dz * fz) / (d || 1); if (front < 0.26) continue;
+    const score = d - front * 0.6 - (n.team === 'enemy' ? 0.8 : 0); if (score < bs) { bs = score; tgt = n; bd = d; }
   }
   if (!tgt) return;
+  P.heading = Math.atan2(tgt.x - P.x, tgt.z - P.z); fx = Math.sin(P.heading); fz = Math.cos(P.heading);
+  if (bd > 1.6) { const k = (bd - 1.3) / bd; P.x += (tgt.x - P.x) * k * 0.5; P.z += (tgt.z - P.z) * k * 0.5; } // dá um passo para dentro do golpe
   G.sound('punch');
   const tfx = Math.sin(tgt.heading), tfz = Math.cos(tgt.heading);
   const behind = ((P.x - tgt.x) * tfx + (P.z - tgt.z) * tfz) / (bd || 1) < -0.2;
@@ -987,6 +1009,7 @@ function explodeCar(c) {
 }
 function updateWrecks(dt) {
   const P = G.player;
+  for (const c of G.cars) if (c.T.moto && c.driver === 'ai' && !c.fallen && !c.removed && (c.lastHit > 6 || (G.car && G.car.hitCar === c && G.car.lastHit > 4))) ejectFromMoto(c);
   // dano por batida do carro do jogador no carro atingido
   if (G.car && G.car.lastHit > 3 && G.car.hitCar) damageCar(G.car.hitCar, G.car.lastHit * 0.014);
   for (const c of wrecks) {
@@ -1570,7 +1593,7 @@ function updateDriverModels(dt) {
   if ((driverT -= dt) <= 0) {
     driverT = 0.3;
     const cx = camera.position.x, cz = camera.position.z; const d2 = (c) => (c.x - cx) ** 2 + (c.z - cz) ** 2;
-    const want = G.cars.filter((c) => c.driver === 'ai' && !c.removed && !c.storyKey && !c.T.moto && !c.jacked && d2(c) < 55 * 55).sort((a, b) => d2(a) - d2(b)).slice(0, 10);
+    const want = G.cars.filter((c) => c.driver === 'ai' && !c.removed && !c.storyKey && !c.jacked && !c.fallen && d2(c) < 55 * 55).sort((a, b) => d2(a) - d2(b)).slice(0, 10);
     for (const d of driverPool) if (d.car && !d.busy && (!want.includes(d.car) || d.car.driver !== 'ai')) { if (d.model.root.parent) d.model.root.parent.remove(d.model.root); d.car.driverModel = null; d.car = null; }
     for (const c of want) {
       if (c.driverModel) continue;
@@ -1578,10 +1601,10 @@ function updateDriverModels(dt) {
       let d = driverPool.find((x) => !x.car && !x.busy && x.kind === kind);
       if (!d) { if (driverPool.length >= 12) continue; d = { kind, model: new Humanoid(kind === 'police' ? policeLook() : randomPedestrian()), car: null }; driverPool.push(d); }
       c.body.add(d.model.root); d.model.root.position.copy(c.seat); d.model.root.rotation.set(0, 0, 0); d.car = c; c.driverModel = d.model;
-      d.model.update(0.5, { mode: 'sit', cfg: c.seatCfg });
+      d.model.update(0.5, c.T.moto ? { mode: 'moto', lean: 0.2 } : { mode: 'sit', cfg: c.seatCfg });
     }
   }
-  for (const d of driverPool) if (d.car) { d.model.root.visible = !d.car.lod; if (!d.car.lod) d.model.update(dt, { mode: 'sit', steer: d.car.steer * 1.5, cfg: d.car.seatCfg }); }
+  for (const d of driverPool) if (d.car) { d.model.root.visible = !d.car.lod; if (!d.car.lod) d.model.update(dt, d.car.T.moto ? { mode: 'moto', steer: d.car.steer * 1.5, lean: d.car.T.style === 'esportiva' ? 0.55 : d.car.T.style === 'custom' ? -0.05 : 0.2 } : { mode: 'sit', steer: d.car.steer * 1.5, cfg: d.car.seatCfg }); }
 }
 G.driverPool = driverPool;
 // comer/beber: o item aparece na mão do personagem por alguns segundos
@@ -1943,12 +1966,13 @@ function step(dt) {
     const sp0 = Math.abs(car.speed);
     car.update(dt, input, G.cars);
     // impacto: dano ao carro, dor e crimes
-    if (car.lastHit > 3) {
+    const ejected = car.T.moto && car.lastHit > 6 && !G.mission; if (ejected) ejectFromMoto(car); // moto: batida forte arremessa o piloto
+    if (!ejected && car.lastHit > 3) {
       damageCar(car, car.lastHit * 0.012);
       if (car.lastHit > 8) { const C = G.campaign(); C.needs.dor = Math.min(100, C.needs.dor + car.lastHit * 1.5); p.hp = Math.max(1, p.hp - (car.lastHit - 8) * 1.5); G.shake(0.25); }
       if (sp0 > 6 && G.police.some((u) => Math.hypot(u.car.x - car.x, u.car.z - car.z) < 6)) witnessCrime(1, 'viatura');
     }
-    p.x = car.x; p.z = car.z; p.y = car.y;
+    if (!ejected) { p.x = car.x; p.z = car.z; p.y = car.y; }
     p.model.update(dt, car.T.moto ? { mode: 'moto', steer: car.steer * 1.5, lean: car.T.style === 'esportiva' ? 0.55 : car.T.style === 'custom' ? -0.05 : 0.2 } : { mode: 'sit', steer: car.steer * 1.5, cfg: car.seatCfg });
     const rev = revT > 0 ? Math.sin(Math.min(1, revT) * Math.PI) : 0; revT -= dt;
     G.audio.update(true, rev ? Math.max(Math.abs(car.speed), rev * 22) : car.speed, Math.max(input.throttle, rev), car.soundProfile);

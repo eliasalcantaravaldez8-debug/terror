@@ -1141,7 +1141,8 @@ export class Vehicle {
       w.holder.rotation.x = this.wheelSpin;
     }
     if (T.moto) { // moto inclina nas curvas; guidão gira
-      this.lean = (this.lean || 0) + ((-THREE.MathUtils.clamp(this.yawRate * Math.abs(this.speed) * 0.09, -0.6, 0.6)) - (this.lean || 0)) * (dt > 0 ? 1 - Math.exp(-6 * dt) : 1);
+      const wantLean = this.fallen ? this.fallen * 1.42 : -THREE.MathUtils.clamp(this.yawRate * Math.abs(this.speed) * 0.09, -0.6, 0.6); // tombada: deitada de lado
+      this.lean = (this.lean || 0) + (wantLean - (this.lean || 0)) * (dt > 0 ? 1 - Math.exp(-(this.fallen ? 9 : 6) * dt) : 1);
       this.body.rotation.set(this.pitch, 0, this.lean); this.steeringWheel.rotation.y = this.steer * 0.8;
       for (const w of this.wheels) w.pivot.rotation.z = this.lean;
     } else this.steeringWheel.rotation.z = -this.steer * 3;

@@ -68,7 +68,7 @@ export const ETHAN_MISSIONS = [
         {
           G.sound('siren', 3);
           const cops = [];
-          for (let i = 0; i < 3; i++) cops.push(hostile(S, 'raid' + i, policeLook(), car.x - 3 + i * 3, car.z - 6 - (i % 2) * 2.5, 'raid', { name: 'Policial', hp: 80, damage: 7, run: 3.8 }));
+          for (let i = 0; i < 3; i++) cops.push(hostile(S, 'raid' + i, policeLook(), car.x - 3 + i * 3, car.z - 6 - (i % 2) * 2.5, 'raid', { name: 'Policial', hp: 80, damage: 3, run: 3.8 })); // batem para prender, não para matar
           ryan.behavior = 'follow';
           S.failChecks = [() => (G.player.hp <= 0 ? 'Ethan foi derrubado pela polícia' : null)];
           S.objective('Abra caminho: derrube os 3 policiais (F para golpear)', () => { const a = enemiesAlive(G, 'raid')[0]; return a ? [a.x, a.z] : null; });
